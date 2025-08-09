@@ -435,6 +435,11 @@ Pylon stores data in multiple locations:
 - iTerm2 Python API enabled (iTerm2 → Preferences → General → Magic → Enable Python API)
 - Python 3.8+
 
+## Documentation
+
+- [Agentic Loop Architecture](AGENTIC_LOOP.md) - Detailed explanation of the multi-agent system's architecture and workflow
+- [Orchestrator Leadership](ORCHESTRATOR_LEADERSHIP.md) - Guide to the orchestrator's role and responsibilities
+
 ## Development
 
 This project is designed to be modular and extensible. New commands can be added to the `pylon/commands` directory.
