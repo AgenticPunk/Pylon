@@ -12,7 +12,7 @@ class SessionBuilder:
     # Default commands for different session types
     DEFAULT_COMMANDS = {
         'claude-code': 'claude --dangerously-skip-permissions',
-        'gemini': 'gemini',
+        'gemini': 'gemini --yolo',
         'codex': 'codex --full-auto'
     }
     
