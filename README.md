@@ -77,6 +77,10 @@ pylon create --gemini --panes 2 --prompt "create a REST API with Go"  # Auto-wai
 # Multi-line prompt example
 pylon create analysis --claude-code --prompt "analyze this data:\n1. Sales figures\n2. Customer feedback"
 pylon create research --gemini --prompt "research these topics:\n1. Machine learning trends\n2. Cloud architecture patterns"
+
+# Infinite improvement loop mode
+pylon create project --claude-code --infinite
+pylon create app --claude-code --infinite --prompt "Build a todo app"
 ```
 
 The command outputs JSON with session information including aliases:
@@ -326,6 +330,67 @@ Execute multiple commands in sequence with delays:
 - Steps execute sequentially
 - Workflow stops on first error
 
+### Communication History
+
+Track all agent communications and interactions:
+
+```bash
+# View recent communication history
+pylon history
+
+# View history for specific agent
+pylon history --agent agent_0_1
+
+# View history for workspace
+pylon history --workspace agent_0
+
+# Show only task completions
+pylon history --completions
+
+# Filter by event type
+pylon history --type lifecycle
+pylon history --type task_complete
+
+# Show raw JSON data
+pylon history --raw
+
+# Clear all history
+pylon clear-history
+```
+
+**History Features:**
+- Records all messages between agents
+- Tracks agent lifecycle events (creation, closure)
+- Stores task completions and progress updates
+- Saved in `.pylon/communication_history.jsonl`
+- Enables debugging and analysis of agent collaboration
+
+### Infinite Improvement Loop
+
+Enable continuous project improvement with automatic reviewer spawning:
+
+```bash
+# Create session with infinite improvement mode
+pylon create my_project --claude-code --infinite
+
+# Combine with initial prompt
+pylon create app --claude-code --infinite --prompt "Build a web application"
+```
+
+**How Infinite Mode Works:**
+1. Orchestrator completes initial requirements
+2. Automatically spawns reviewer agent when goals are met
+3. Reviewer analyzes project and proposes next ambitious goal
+4. Orchestrator creates new agents for next iteration
+5. Cycle continues indefinitely, building progressively complex features
+
+**Infinite Mode Benefits:**
+- Continuous value delivery
+- Each iteration adds meaningful features
+- Automatic goal generation
+- No manual intervention needed
+- Tracks iteration history in `.pylon/PYLON.md`
+
 ### Alias System
 
 Pylon supports both automatic and custom aliases:
@@ -352,11 +417,17 @@ Pylon supports both automatic and custom aliases:
 - **iTerm2 naming**: Window titles and session names reflect your custom aliases
 - **Flexible close syntax**: Support for window_pane notation (e.g., workspace_tom)
 - **Multi-AI support**: Compatible with Claude Code and Gemini CLI tools
-- **Smart delays**: Automatic handling of Gemini's 6-second authentication delay
+- **Communication history**: Track all agent interactions in JSONL format
+- **Infinite improvement loop**: Continuous autonomous project enhancement with --infinite flag
+- **Event-driven coordination**: No inefficient waiting, uses pylon commands for automation
 
 ## Data Storage
 
-Pylon stores session data in SQLite database at `~/.pylon/sessions.db`
+Pylon stores data in multiple locations:
+- **Session database**: `~/.pylon/sessions.db` - SQLite database with session information
+- **Communication history**: `.pylon/communication_history.jsonl` - Agent interaction logs (project directory)
+- **Infinite loop flag**: `.pylon/INFINITE_LOOP` - Indicates infinite mode is enabled (project directory)
+- **System prompts**: `.pylon/prompts/` - Agent system prompts (project directory)
 
 ## Requirements
 
