@@ -109,6 +109,39 @@ class SessionBuilder:
         return filepath
     
     @classmethod
+    def save_cli_system_prompt(cls, cli_type, prompt_content, working_dir=None):
+        """Save system prompt to CLI-specific file in working directory.
+        
+        Args:
+            cli_type: Type of CLI ('gemini' or 'codex')
+            prompt_content: The system prompt content
+            working_dir: Working directory (defaults to current dir)
+            
+        Returns:
+            Path to the saved file
+        """
+        if working_dir is None:
+            working_dir = Path.cwd()
+        else:
+            working_dir = Path(working_dir)
+        
+        # Determine filename based on CLI type
+        if cli_type == 'gemini':
+            filename = 'GEMINI.md'
+        elif cli_type == 'codex':
+            filename = 'AGENTS.md'
+        else:
+            raise ValueError(f"Unsupported CLI type for system prompt file: {cli_type}")
+        
+        filepath = working_dir / filename
+        
+        # Write the prompt to the file
+        with open(filepath, 'w') as f:
+            f.write(prompt_content)
+        
+        return filepath
+    
+    @classmethod
     def build_system_prompt(cls, workspace_name, agent_name, append_system_prompt=None):
         """Build the complete system prompt for a session and save to file.
         
@@ -200,28 +233,38 @@ class SessionBuilder:
                 command += f" --append-system-prompt \"$(cat '{prompt_file}')\""
         
         elif session_type in ['gemini', 'codex'] and not custom_command:
-            # For Gemini/Codex, we need to send the system prompt as an initial message
+            # For Gemini/Codex, we create a system prompt file in the working directory
             if workspace_name and agent_name:
                 # Determine if this is an orchestrator based on agent name pattern
                 is_orchestrator = cls.is_orchestrator(agent_name, workspace_name)
                 
                 if is_orchestrator:
                     # Build orchestrator prompt
-                    gemini_system_prompt = builder.build_orchestrator_prompt(
+                    system_prompt = builder.build_orchestrator_prompt(
                         session_type, workspace_name, agent_name, append_system_prompt
                     )
                 else:
                     # Build specialist prompt
-                    gemini_system_prompt = builder.build_specialist_prompt(
+                    system_prompt = builder.build_specialist_prompt(
                         session_type, workspace_name, agent_name
                     )
                     
                     # If there's an append_system_prompt and not a specialist, use it
                     if append_system_prompt and not is_specialist:
                         # This is a standalone agent with custom prompt
-                        gemini_system_prompt = append_system_prompt
+                        system_prompt = append_system_prompt
+                
+                # Save the system prompt to the appropriate file
+                if system_prompt:
+                    prompt_file = cls.save_cli_system_prompt(session_type, system_prompt)
+                    # Return None for the prompt since we're not sending it as a message
+                    gemini_system_prompt = None
+                else:
+                    gemini_system_prompt = None
+            else:
+                gemini_system_prompt = None
         
-        # Return both command and system prompt (for Gemini/Codex)
+        # Return both command and system prompt (None for Gemini/Codex now)
         return (command, gemini_system_prompt)
     
     @classmethod

@@ -11,7 +11,7 @@ from pylon.utils.sync import sync_before_command
 from pylon.utils.session_builder import SessionBuilder
 from pylon.utils.communication_history import communication_history
 
-async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, auto_continue=False, auto_continue_max_turns=0, auto_continue_max_hours=0, infinite_loop=False, gemini_prompts=None):
+async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, auto_continue=False, auto_continue_max_turns=0, auto_continue_max_hours=0, infinite_loop=False):
     """Main async function to create session."""
     # Ensure .pylon directory exists in current working directory
     import os
@@ -100,28 +100,7 @@ async def create_session(connection, session_type, panes, layout, command, fulls
     # Update iTerm2 session names
     await manager.update_session_names(connection, result['window_id'], session_names_map)
     
-    # Send initial prompts
-    # For Gemini and Codex, send system prompts first
-    if session_type in ['gemini', 'codex'] and gemini_prompts:
-        import asyncio
-        # Wait for CLI to initialize
-        if session_type == 'gemini':
-            await asyncio.sleep(7)  # Gemini needs time for auth
-        else:  # codex
-            await asyncio.sleep(2)  # Codex needs less time
-        
-        for i, pane_data in enumerate(pane_aliases_result):
-            if i < len(gemini_prompts) and gemini_prompts[i]:
-                await manager.send_prompt_to_panes(
-                    connection, 
-                    [pane_data['pane_id']], 
-                    gemini_prompts[i], 
-                    session_type
-                )
-                # Small delay between prompts
-                await asyncio.sleep(0.5)
-    
-    # Send user's initial prompt if provided (after system prompts for Gemini/Codex)
+    # Send user's initial prompt if provided
     if initial_prompt:
         # Send prompt to all panes
         await manager.send_prompt_to_panes(connection, [p['pane_id'] for p in pane_aliases_result], initial_prompt, session_type)
@@ -179,7 +158,6 @@ def create(window_alias, claude_code, gemini, codex, panes, layout, command, ful
         import time
         workspace_name = f"workspace_{int(time.time())}"
     commands = []
-    gemini_prompts = []  # Store Gemini system prompts to send after creation
     
     # Track if orchestrator is being created  
     has_orchestrator = False
@@ -197,13 +175,12 @@ def create(window_alias, claude_code, gemini, codex, panes, layout, command, ful
                 model=model
             )
             
-            # Handle tuple return for Gemini
+            # Handle tuple return (command, system_prompt)
+            # For Gemini/Codex, system_prompt is now None since we write to file
             if isinstance(result, tuple):
-                pane_command, gemini_prompt = result
-                gemini_prompts.append(gemini_prompt)
+                pane_command, _ = result
             else:
                 pane_command = result
-                gemini_prompts.append(None)
             
             commands.append(pane_command)
             
@@ -269,8 +246,7 @@ def create(window_alias, claude_code, gemini, codex, panes, layout, command, ful
             window_alias=workspace_name, pane_aliases=list(alias) if alias else None,
             commands=commands if commands else None,
             initial_prompt=prompt, auto_continue=auto_continue, auto_continue_max_turns=max_turns, auto_continue_max_hours=max_hours,
-            infinite_loop=infinite,
-            gemini_prompts=gemini_prompts if session_type in ['gemini', 'codex'] else None
+            infinite_loop=infinite
         )
     
     try:
