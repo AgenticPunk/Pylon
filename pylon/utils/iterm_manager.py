@@ -199,15 +199,25 @@ class ITermManager:
                 for tab in window.tabs:
                     for session in tab.sessions:
                         if session.session_id == pane_id:
-                            if session_type == 'gemini':
-                                # For Gemini, send text character by character with small delays
-                                for char in prompt_text:
-                                    await session.async_send_text(char)
-                                    await asyncio.sleep(0.01)  # 10ms delay between characters
-                                await asyncio.sleep(0.1)  # Small delay before enter
-                                await session.async_send_text("\r")
+                            # Send text instantly without character-by-character delays
+                            await session.async_send_text(prompt_text)
+                            
+                            # Add delay based on prompt length before sending return
+                            prompt_length = len(prompt_text)
+                            if prompt_length > 5000:
+                                await asyncio.sleep(0.5)  # Longer delay for very long prompts
+                            elif prompt_length > 2000:
+                                await asyncio.sleep(0.3)  # Medium delay for long prompts
+                            elif prompt_length > 500:
+                                await asyncio.sleep(0.2)  # Standard delay for medium prompts
                             else:
-                                # For others, send text normally
-                                await session.async_send_text(prompt_text)
+                                await asyncio.sleep(0.1)  # Short delay for short prompts
+                            
+                            # Send return key to execute
+                            await session.async_send_text("\r")
+                            
+                            # For very long prompts, send extra return to ensure execution
+                            if prompt_length > 3000:
+                                await asyncio.sleep(0.2)
                                 await session.async_send_text("\r")
                             break

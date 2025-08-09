@@ -1,7 +1,7 @@
 """Main CLI entry point for Pylon."""
 
 import click
-from pylon.commands import create, close, list, add, execute, send_prompt, stop, stdio, watch, hook
+from pylon.commands import create, close, list, add, execute, send_prompt, stop, stdio, auto_continue, hook, view_prompt, deliver_queued_messages, continue_control, project_tracker, send_reliable, workspace_monitor
 
 @click.group()
 @click.version_option()
@@ -18,9 +18,15 @@ cli.add_command(execute.execute)
 cli.add_command(send_prompt.send_prompt)
 cli.add_command(stop.stop)
 cli.add_command(stdio.stdio)
-cli.add_command(watch.watch)
-cli.add_command(watch.unwatch)
+cli.add_command(auto_continue.auto_continue)
+cli.add_command(auto_continue.disable_auto_continue)
 cli.add_command(hook.hook)
+cli.add_command(view_prompt.view_prompt)
+cli.add_command(deliver_queued_messages.deliver_queued_messages)
+cli.add_command(continue_control.continue_control)
+cli.add_command(project_tracker.project_tracker)
+cli.add_command(send_reliable.send_reliable)
+cli.add_command(workspace_monitor.workspace_monitor)
 
 if __name__ == "__main__":
     cli()

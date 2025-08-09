@@ -8,8 +8,9 @@ import sys
 from pylon.utils.iterm_manager import ITermManager
 from pylon.utils.db_manager import DatabaseManager
 from pylon.utils.sync import sync_before_command
+from pylon.utils.session_builder import SessionBuilder
 
-async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, watch=False, watch_max_turns=0, watch_max_hours=0):
+async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, auto_continue=False, auto_continue_max_turns=0, auto_continue_max_hours=0):
     """Main async function to create session."""
     # Sync database before creating
     await sync_before_command(connection)
@@ -56,9 +57,9 @@ async def create_session(connection, session_type, panes, layout, command, fulls
             'alias': pane_alias
         })
         
-        # Enable watch if requested for Claude Code sessions
-        if watch and session_type == 'claude-code':
-            db.set_watch_status(pane_alias, True, watch_max_turns, watch_max_hours)
+        # Enable auto-continue if requested for Claude Code sessions
+        if auto_continue and session_type == 'claude-code':
+            db.set_auto_continue_status(pane_alias, True, auto_continue_max_turns, auto_continue_max_hours)
     
     # Now update session names with the final aliases
     session_names_map = {}
@@ -93,53 +94,86 @@ async def create_session(connection, session_type, panes, layout, command, fulls
               help='Working directory for the sessions')
 @click.option('--alias', '-a', multiple=True, help='Custom aliases for panes (can specify multiple)')
 @click.option('--prompt', help='Initial prompt to send to all panes after creation')
-@click.option('--watch', is_flag=True, help='Enable auto-continuation for Claude Code sessions')
-@click.option('--max-turns', default=0, type=int, help='Maximum number of turns for watch mode (0 for infinite)')
-@click.option('--max-hours', default=0.0, type=float, help='Maximum hours for watch mode (0 for infinite, supports decimals like 0.5)')
-def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen, working_dir, alias, prompt, watch, max_turns, max_hours):
+@click.option('--auto-continue', is_flag=True, help='Enable auto-continuation for Claude Code sessions')
+@click.option('--max-turns', default=0, type=int, help='Maximum number of turns for auto-continue mode (0 for infinite)')
+@click.option('--max-hours', default=0.0, type=float, help='Maximum hours for auto-continue mode (0 for infinite, supports decimals like 0.5)')
+@click.option('--append-system-prompt', help='Append additional text to the Claude Code system prompt')
+def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen, working_dir, alias, prompt, auto_continue, max_turns, max_hours, append_system_prompt):
     """Create various development sessions with iTerm2."""
-    # Validate only one session type is specified
-    if claude_code and gemini:
+    # Validate session flags
+    is_valid, error_msg = SessionBuilder.validate_session_flags(claude_code, gemini)
+    if not is_valid:
         print(json.dumps({
             "status": "error",
-            "message": "Cannot specify both --claude-code and --gemini"
+            "message": error_msg
         }))
         sys.exit(1)
     
     # Default to claude-code if no session type is specified
-    if not claude_code and not gemini:
+    if not claude_code and not gemini and not command:
         claude_code = True
     
-    # Set default command based on session type
-    if claude_code and not command:
-        command = 'claude --dangerously-skip-permissions'
-    elif gemini and not command:
-        command = 'gemini'
+    # Determine session type
+    session_type = SessionBuilder.get_session_type(claude_code, gemini, command)
+    
+    # Build commands for each pane with appropriate system prompts
+    # Generate a unique workspace name if not provided
+    if window_alias:
+        workspace_name = window_alias
+    else:
+        import time
+        workspace_name = f"workspace_{int(time.time())}"
+    commands = []
+    
+    # Track if orchestrator is being created  
+    has_orchestrator = False
+    
+    if not command and session_type == 'claude-code':
+        # Build different commands for each pane with role-based system prompts
+        for i in range(panes):
+            agent_name = SessionBuilder.get_agent_name_for_create(workspace_name, list(alias) if alias else None, i)
+            pane_command = SessionBuilder.build_command(
+                session_type=session_type,
+                custom_command=None,
+                append_system_prompt=append_system_prompt,
+                workspace_name=workspace_name,
+                agent_name=agent_name
+            )
+            commands.append(pane_command)
+            
+            # First pane is the orchestrator
+            if i == 0:
+                has_orchestrator = True
+    else:
+        # Use the same command for all panes (non-claude-code or custom command)
+        if not command:
+            command = SessionBuilder.build_command(
+                session_type=session_type,
+                custom_command=command,
+                append_system_prompt=append_system_prompt,
+                workspace_name=workspace_name,
+                agent_name=None  # No agent-specific prompt for non-claude sessions
+            )
     
     # Default to current working directory if not specified
     if not working_dir:
         working_dir = os.getcwd()
     
-    # Determine session type
-    if claude_code:
-        session_type = 'claude-code'
-    elif gemini:
-        session_type = 'gemini'
-    else:
-        session_type = 'custom'
-    
     # Output initial status
     print(json.dumps({
         "status": "starting", 
-        "message": f"Creating {session_type} session with {panes} panes in {layout} layout" + (" with watch enabled" if watch and session_type == 'claude-code' else "")
+        "message": f"Creating {session_type} session with {panes} panes in {layout} layout" + (" with auto-continue enabled" if auto_continue and session_type == 'claude-code' else "")
     }))
     sys.stdout.flush()
     
-    # Configure Claude hooks if watch is enabled
-    if watch and session_type == 'claude-code':
-        from pylon.commands.watch import setup_claude_hooks, create_watch_file
-        setup_claude_hooks(working_dir)
-        create_watch_file(working_dir, enabled=True, max_turns=max_turns, max_hours=max_hours)
+    # Configure Claude hooks 
+    # Only enable auto-continue if explicitly requested
+    if session_type == 'claude-code' and auto_continue:
+            from pylon.commands.auto_continue import setup_claude_hooks, create_auto_continue_file
+            setup_claude_hooks(working_dir)
+            # Store orchestrator session name for message delivery
+            orchestrator_name = f"{workspace_name}_0"
+            create_auto_continue_file(working_dir, enabled=True, max_turns=max_turns, max_hours=max_hours, session_name=orchestrator_name)
     
     # Validate pane aliases count if provided
     if alias and len(alias) > 0 and len(alias) != panes:
@@ -153,9 +187,10 @@ def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen
     async def run(connection):
         nonlocal result
         result = await create_session(
-            connection, session_type, panes, layout, command, fullscreen, working_dir,
-            window_alias=window_alias, pane_aliases=list(alias) if alias else None,
-            initial_prompt=prompt, watch=watch, watch_max_turns=max_turns, watch_max_hours=max_hours
+            connection, session_type, panes, layout, command if not commands else None, fullscreen, working_dir,
+            window_alias=workspace_name, pane_aliases=list(alias) if alias else None,
+            commands=commands if commands else None,
+            initial_prompt=prompt, auto_continue=auto_continue, auto_continue_max_turns=max_turns, auto_continue_max_hours=max_hours
         )
     
     try:

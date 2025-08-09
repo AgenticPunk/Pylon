@@ -4,101 +4,235 @@ import click
 import iterm2
 import json
 import sys
+import asyncio
 from pylon.utils.db_manager import DatabaseManager
 from pylon.utils.sync import sync_before_command
+from pylon.utils.session_monitor import session_monitor
+from pylon.utils.message_queue import message_queue
 
-async def send_prompt_to_session(connection, alias, prompt_text, no_enter=False):
-    """Send prompt text to a specific session."""
-    # Sync database before operation
-    await sync_before_command(connection)
+async def send_prompt_to_session(connection, alias, prompt_text, no_enter=False, force=False, sender=None):
+    """Send prompt text to a specific session with smart queueing.
     
-    db = DatabaseManager()
-    app = await iterm2.async_get_app(connection)
-    
-    # Check if alias is a window or pane
-    window_info = db.get_window_by_alias(alias)
-    pane_info = db.get_pane_by_alias(alias)
+    Args:
+        connection: iTerm2 connection
+        alias: Session alias to send to
+        prompt_text: Text to send
+        no_enter: If True, don't send carriage return
+        force: If True, bypass queue and send immediately
+        sender: Optional sender identifier
+    """
+    try:
+        # Sync database before operation
+        await sync_before_command(connection)
+        
+        db = DatabaseManager()
+        app = await iterm2.async_get_app(connection)
+        
+        # Check if alias is a window or pane
+        window_info = db.get_window_by_alias(alias)
+        pane_info = db.get_pane_by_alias(alias)
+    except Exception as e:
+        raise ValueError(f"Failed to initialize session lookup: {str(e)}")
     
     sessions_to_send = []
     is_gemini = False
+    is_claude_code = False
     
     if window_info:
-        # Get all panes in the window
+        # Message sent to workspace - route to orchestrator automatically
+        # Find the orchestrator (first pane, index 0)
         sessions = db.get_active_sessions()
+        orchestrator_found = False
         for window in sessions:
             if window['alias'] == alias:
+                # Look for the orchestrator pane (should be _0)
                 for pane in window['panes']:
-                    sessions_to_send.append(pane['pane_id'])
-                    # Check if it's a Gemini session
-                    if pane.get('command', '').startswith('gemini'):
+                    if pane['alias'] == f"{alias}_0":
+                        # Route to orchestrator only
+                        sessions_to_send.append(pane['pane_id'])
+                        orchestrator_found = True
+                        # Check if it's a Gemini session
+                        if pane.get('command', '').startswith('gemini'):
+                            is_gemini = True
+                        # Check if it's a Claude Code session
+                        elif 'claude' in pane.get('command', ''):
+                            is_claude_code = True
+                        break
+                
+                # If no orchestrator found, fall back to first pane
+                if not orchestrator_found and window['panes']:
+                    first_pane = window['panes'][0]
+                    sessions_to_send.append(first_pane['pane_id'])
+                    if first_pane.get('command', '').startswith('gemini'):
                         is_gemini = True
+                    elif 'claude' in first_pane.get('command', ''):
+                        is_claude_code = True
     elif pane_info:
         # Single pane
         sessions_to_send.append(pane_info['pane_id'])
         # Check if it's a Gemini session
         if pane_info.get('command', '').startswith('gemini'):
             is_gemini = True
+        # Check if it's a Claude Code session
+        elif 'claude' in pane_info.get('command', ''):
+            is_claude_code = True
     else:
-        raise ValueError(f"No active session found with alias: {alias}")
+        # Provide more helpful error message
+        active_sessions = db.get_active_sessions()
+        available_aliases = []
+        for session in active_sessions:
+            available_aliases.append(f"Window: {session['alias']}")
+            for pane in session.get('panes', []):
+                available_aliases.append(f"  Pane: {pane['alias']}")
+        
+        error_msg = f"No active session found with alias: {alias}"
+        if available_aliases:
+            error_msg += f"\n\nAvailable aliases:\n" + "\n".join(available_aliases)
+        else:
+            error_msg += "\n\nNo active sessions found. Please create a session first."
+        raise ValueError(error_msg)
+    
+    # Check for completion reporting protocol
+    if "TASK_COMPLETE:" in prompt_text:
+        # Extract summary from completion report
+        summary_start = prompt_text.find("TASK_COMPLETE:") + len("TASK_COMPLETE:")
+        summary = prompt_text[summary_start:].strip()
+        
+        # Mark the sender as idle (completed their task)
+        if sender and sender != 'user':
+            session_monitor.update_session_state(sender, 'idle')
+            # This will automatically trigger workspace completion check
     
     # Send prompt to each session
     sent_count = 0
+    queued_count = 0
     
-    # For Gemini sessions, add a small delay to ensure the session is ready
-    if is_gemini:
-        import asyncio
-        await asyncio.sleep(0.5)  # Small delay to ensure Gemini is ready to receive input
+    # Format message with sender information if provided
+    if sender and (is_claude_code or is_gemini):
+        # Create email-like format for AI agents
+        formatted_message = f"""[MESSAGE]
+From: {sender}
+To: {alias}
+---
+{prompt_text}
+---"""
+    else:
+        formatted_message = prompt_text
+    
+    # For Gemini or Claude Code sessions, reduce initial delay for faster response
+    if is_gemini or is_claude_code:
+        await asyncio.sleep(0.1)  # Reduced delay
     
     for session_id in sessions_to_send:
+        # Check if we should queue the message (unless forced)
+        target_alias = None
+        for s in db.get_active_sessions():
+            for p in s.get('panes', []):
+                if p['pane_id'] == session_id:
+                    target_alias = p['alias']
+                    break
+        
+        if not force and target_alias:
+            # Check session state
+            state = message_queue.get_session_state(target_alias)
+            if state == 'busy':
+                # Queue the message with sender info
+                message_queue.queue_message(
+                    target_alias, 
+                    formatted_message,
+                    sender=sender if sender else alias  # Track who's sending
+                )
+                queued_count += 1
+                continue
+        
+        # Mark target as busy when sending
+        if target_alias:
+            session_monitor.update_session_state(target_alias, 'busy')
+        
         # Find the session in iTerm2
         for window in app.terminal_windows:
             for tab in window.tabs:
                 for session in tab.sessions:
                     if session.session_id == session_id:
-                        if is_gemini:
-                            # For Gemini, send text character by character with small delays
-                            import asyncio
-                            for char in prompt_text:
-                                await session.async_send_text(char)
-                                await asyncio.sleep(0.01)  # 10ms delay between characters
-                            if not no_enter:
-                                await asyncio.sleep(0.1)  # Small delay before enter
-                                await session.async_send_text("\r")
-                        else:
-                            # For others, send text normally
-                            await session.async_send_text(prompt_text)
-                            if not no_enter:
-                                await session.async_send_text("\r")
+                        try:
+                            if is_gemini or is_claude_code:
+                                message_length = len(formatted_message)
+                                
+                                # Send text instantly without delays between characters
+                                # Send the entire message at once for instant input
+                                await session.async_send_text(formatted_message)
+                                
+                                # ALWAYS send return key after the message with appropriate delay
+                                if not no_enter:
+                                    # Add delay based on message length to ensure text is fully processed
+                                    if message_length > 5000:
+                                        await asyncio.sleep(0.5)  # Longer delay for very long messages
+                                    elif message_length > 2000:
+                                        await asyncio.sleep(0.3)  # Medium delay for long messages
+                                    elif message_length > 500:
+                                        await asyncio.sleep(0.2)  # Standard delay for medium messages
+                                    else:
+                                        await asyncio.sleep(0.1)  # Short delay for short messages
+                                    
+                                    # Send return key
+                                    await session.async_send_text("\r")
+                                    
+                                    # For very long messages, send return twice to ensure execution
+                                    if message_length > 3000:
+                                        await asyncio.sleep(0.2)
+                                        await session.async_send_text("\r")
+                            else:
+                                # For others, send text normally
+                                await session.async_send_text(formatted_message)
+                                if not no_enter:
+                                    await session.async_send_text("\r")
+                        except Exception as e:
+                            raise ValueError(f"Failed to send text to session {session_id}: {str(e)}")
                         
                         sent_count += 1
                         break
     
-    if sent_count == 0:
+    if sent_count == 0 and queued_count == 0:
         raise ValueError(f"Could not find any active iTerm2 sessions for alias: {alias}")
     
     return {
         "sessions_sent": sent_count,
-        "alias": alias
+        "sessions_queued": queued_count,
+        "alias": alias,
+        "status": "queued" if queued_count > 0 else "sent"
     }
 
 @click.command()
 @click.argument('alias')
 @click.argument('prompt')
 @click.option('--no-enter', is_flag=True, help='Do not send ENTER key after text')
-def send_prompt(alias, prompt, no_enter):
-    """Send prompt text to specific iTerm2 session(s).
+@click.option('--force', is_flag=True, help='Force send even if session is busy (bypass queue)')
+@click.option('--from', 'sender', help='Specify sender name for message header')
+def send_prompt(alias, prompt, no_enter, force, sender):
+    """Send prompt text to specific iTerm2 session(s) with smart queueing.
     
     ALIAS can be a window alias (sends to all panes) or a specific pane alias.
     PROMPT is the text to send to the session(s).
+    
+    Messages to busy sessions are automatically queued unless --force is used.
+    
+    When --from is specified, messages are formatted with email-like headers
+    showing From/To information for better context awareness.
     """
     # Handle multi-line prompts from command line
     # Replace literal \n with actual newlines
     prompt_text = prompt.replace('\\n', '\n')
     
+    # If no sender specified, try to detect from environment or use 'user'
+    if not sender:
+        import os
+        # Check if we're being called from a Pylon session
+        sender = os.environ.get('PYLON_SESSION_NAME', 'user')
+    
     result = None
     async def run(connection):
         nonlocal result
-        result = await send_prompt_to_session(connection, alias, prompt_text, no_enter)
+        result = await send_prompt_to_session(connection, alias, prompt_text, no_enter, force, sender)
     
     try:
         iterm2.run_until_complete(run)
@@ -115,8 +249,10 @@ def send_prompt(alias, prompt, no_enter):
         }))
         sys.exit(1)
     except Exception as e:
+        import traceback
         print(json.dumps({
             "status": "error",
-            "message": f"Failed to send prompt: {str(e)}"
-        }))
+            "message": f"Failed to send prompt: {str(e)}",
+            "traceback": traceback.format_exc()
+        }, indent=2))
         sys.exit(1)

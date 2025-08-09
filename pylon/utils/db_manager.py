@@ -64,8 +64,8 @@ class DatabaseManager:
             cursor = conn.execute("PRAGMA table_info(panes)")
             columns = [row[1] for row in cursor.fetchall()]
             
-            if 'watch_enabled' not in columns:
-                conn.execute('ALTER TABLE panes ADD COLUMN watch_enabled BOOLEAN DEFAULT 0')
+            if 'auto_continue_enabled' not in columns:
+                conn.execute('ALTER TABLE panes ADD COLUMN auto_continue_enabled BOOLEAN DEFAULT 0')
             
             if 'last_activity' not in columns:
                 conn.execute('ALTER TABLE panes ADD COLUMN last_activity TIMESTAMP')
@@ -79,8 +79,8 @@ class DatabaseManager:
             if 'max_hours' not in columns:
                 conn.execute('ALTER TABLE panes ADD COLUMN max_hours REAL DEFAULT 0')
             
-            if 'watch_start_time' not in columns:
-                conn.execute('ALTER TABLE panes ADD COLUMN watch_start_time TIMESTAMP')
+            if 'auto_continue_start_time' not in columns:
+                conn.execute('ALTER TABLE panes ADD COLUMN auto_continue_start_time TIMESTAMP')
     
     def get_next_window_number(self) -> int:
         """Get the next available window number for alias."""

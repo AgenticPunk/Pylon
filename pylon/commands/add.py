@@ -7,6 +7,7 @@ import sys
 from pylon.utils.iterm_manager import ITermManager
 from pylon.utils.db_manager import DatabaseManager
 from pylon.utils.sync import sync_before_command
+from pylon.utils.session_builder import SessionBuilder
 
 async def add_pane_to_window(connection, window_alias, session_type, command, initial_prompt=None, watch=False):
     """Add a pane to an existing window."""
@@ -62,20 +63,42 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
     
     # Send initial prompt if provided
     if initial_prompt:
-        # Add delay for Gemini authentication
+        # Add delay for session to be ready
+        import asyncio
         if session_type == 'gemini':
-            import asyncio
             await asyncio.sleep(7)  # 6 seconds for auth + 1 second buffer
+        elif 'claude' in command:
+            await asyncio.sleep(2)  # Claude Code needs time to initialize
         else:
-            import asyncio
             await asyncio.sleep(1)
-        if session_type == 'gemini':
-            # For Gemini, send text character by character with small delays
-            for char in initial_prompt:
-                await new_session.async_send_text(char)
-                await asyncio.sleep(0.01)  # 10ms delay between characters
-            await asyncio.sleep(0.1)  # Small delay before enter
+        
+        # Check if it's Claude Code
+        is_claude_code = 'claude' in command
+        
+        if session_type == 'gemini' or is_claude_code:
+            # Send text instantly without character-by-character delays
+            prompt_length = len(initial_prompt)
+            
+            # Send entire prompt at once for instant input
+            await new_session.async_send_text(initial_prompt)
+            
+            # Add delay before return key based on prompt length
+            if prompt_length > 5000:
+                await asyncio.sleep(0.5)  # Longer delay for very long prompts
+            elif prompt_length > 2000:
+                await asyncio.sleep(0.3)  # Medium delay for long prompts
+            elif prompt_length > 500:
+                await asyncio.sleep(0.2)  # Standard delay for medium prompts
+            else:
+                await asyncio.sleep(0.1)  # Short delay for short prompts
+            
+            # Send return key
             await new_session.async_send_text("\r")
+            
+            # For very long prompts, send extra return to ensure execution
+            if prompt_length > 3000:
+                await asyncio.sleep(0.2)
+                await new_session.async_send_text("\r")
         else:
             # For others, send text normally
             await new_session.async_send_text(initial_prompt)
@@ -130,13 +153,15 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
 @click.option('--watch', is_flag=True, help='Enable auto-continuation for Claude Code sessions')
 @click.option('--max-turns', default=0, type=int, help='Maximum number of turns for watch mode (0 for infinite)')
 @click.option('--max-hours', default=0.0, type=float, help='Maximum hours for watch mode (0 for infinite, supports decimals like 0.5)')
-def add(window_alias, claude_code, gemini, command, prompt, watch, max_turns, max_hours):
+@click.option('--append-system-prompt', help='Append additional text to the Claude Code system prompt')
+def add(window_alias, claude_code, gemini, command, prompt, watch, max_turns, max_hours, append_system_prompt):
     """Add a new pane to an existing window."""
-    # Validate only one session type is specified
-    if claude_code and gemini:
+    # Validate session flags
+    is_valid, error_msg = SessionBuilder.validate_session_flags(claude_code, gemini)
+    if not is_valid:
         print(json.dumps({
             "status": "error",
-            "message": "Cannot specify both --claude-code and --gemini"
+            "message": error_msg
         }))
         sys.exit(1)
     
@@ -147,19 +172,24 @@ def add(window_alias, claude_code, gemini, command, prompt, watch, max_turns, ma
         }))
         sys.exit(1)
     
-    # Set default command based on session type
-    if claude_code and not command:
-        command = 'claude --dangerously-skip-permissions'
-    elif gemini and not command:
-        command = 'gemini'
-    
     # Determine session type
-    if claude_code:
-        session_type = 'claude-code'
-    elif gemini:
-        session_type = 'gemini'
-    else:
-        session_type = 'custom'
+    session_type = SessionBuilder.get_session_type(claude_code, gemini, command)
+    
+    # Build command with system prompt
+    if not command:
+        agent_name = SessionBuilder.get_agent_name_for_add(window_alias)
+        
+        # Check if this is being called by an orchestrator (no append_system_prompt means orchestrator is creating specialist)
+        is_specialist = not append_system_prompt
+        
+        command = SessionBuilder.build_command(
+            session_type=session_type,
+            custom_command=command,
+            append_system_prompt=append_system_prompt,
+            workspace_name=window_alias,
+            agent_name=agent_name,
+            is_specialist=is_specialist
+        )
     
     # Output initial status
     print(json.dumps({
