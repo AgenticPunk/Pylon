@@ -12,6 +12,11 @@ from pylon.utils.communication_history import communication_history
 
 async def add_pane_to_window(connection, window_alias, session_type, command, initial_prompt=None, watch=False):
     """Add a pane to an existing window."""
+    # Ensure .pylon directory exists in current working directory
+    from pathlib import Path
+    pylon_dir = Path.cwd() / '.pylon'
+    pylon_dir.mkdir(exist_ok=True)
+    
     # Sync database before adding
     await sync_before_command(connection)
     

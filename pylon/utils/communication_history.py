@@ -24,16 +24,17 @@ class CommunicationHistory:
         # Get current working directory
         cwd = Path.cwd()
         
-        # Create .pylon directory if it doesn't exist
+        # .pylon directory should already exist (created by pylon create/add commands)
         pylon_dir = cwd / '.pylon'
-        pylon_dir.mkdir(exist_ok=True)
         
         # Return path to history file
         return pylon_dir / 'communication_history.jsonl'
     
     def _ensure_history_file_exists(self):
         """Ensure the history file exists, create if necessary."""
-        if not self.history_file.exists():
+        # Only create file if parent directory exists
+        # Parent directory (.pylon) is created by pylon create/add commands
+        if self.history_file.parent.exists() and not self.history_file.exists():
             self.history_file.touch()
     
     def record_message(self, 
@@ -79,12 +80,15 @@ class CommunicationHistory:
         elif message.startswith('Question:'):
             event['type'] = 'question'
         
-        # Write to JSONL file
+        # Write to JSONL file (only if directory exists)
         try:
-            with open(self.history_file, 'a') as f:
-                f.write(json.dumps(event) + '\n')
+            if self.history_file.parent.exists():
+                self._ensure_history_file_exists()
+                with open(self.history_file, 'a') as f:
+                    f.write(json.dumps(event) + '\n')
         except Exception as e:
-            print(f"Warning: Failed to record communication history: {e}")
+            # Silently skip if .pylon directory doesn't exist
+            pass
         
         return event
     
@@ -113,12 +117,15 @@ class CommunicationHistory:
             'result': result or {}
         }
         
-        # Write to JSONL file
+        # Write to JSONL file (only if directory exists)
         try:
-            with open(self.history_file, 'a') as f:
-                f.write(json.dumps(event) + '\n')
+            if self.history_file.parent.exists():
+                self._ensure_history_file_exists()
+                with open(self.history_file, 'a') as f:
+                    f.write(json.dumps(event) + '\n')
         except Exception as e:
-            print(f"Warning: Failed to record command history: {e}")
+            # Silently skip if .pylon directory doesn't exist
+            pass
         
         return event
     
@@ -147,12 +154,15 @@ class CommunicationHistory:
             'metadata': metadata or {}
         }
         
-        # Write to JSONL file
+        # Write to JSONL file (only if directory exists)
         try:
-            with open(self.history_file, 'a') as f:
-                f.write(json.dumps(event) + '\n')
+            if self.history_file.parent.exists():
+                self._ensure_history_file_exists()
+                with open(self.history_file, 'a') as f:
+                    f.write(json.dumps(event) + '\n')
         except Exception as e:
-            print(f"Warning: Failed to record lifecycle event: {e}")
+            # Silently skip if .pylon directory doesn't exist
+            pass
         
         return event
     

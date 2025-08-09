@@ -193,13 +193,13 @@ Start working on your assigned task now."""
         Returns:
             Path to saved file
         """
-        # Create .pylon directory in current working directory
+        # .pylon directory should already exist (created by pylon create command)
         pylon_dir = Path.cwd() / '.pylon'
-        pylon_dir.mkdir(exist_ok=True)
         
-        # Create prompts subdirectory
+        # Create prompts subdirectory if needed
         prompts_dir = pylon_dir / 'prompts'
-        prompts_dir.mkdir(exist_ok=True)
+        if pylon_dir.exists():
+            prompts_dir.mkdir(exist_ok=True)
         
         # Save the prompt to a markdown file
         filename = f"{agent_name}_system_prompt.md"

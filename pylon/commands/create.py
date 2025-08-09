@@ -13,6 +13,12 @@ from pylon.utils.communication_history import communication_history
 
 async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, auto_continue=False, auto_continue_max_turns=0, auto_continue_max_hours=0):
     """Main async function to create session."""
+    # Ensure .pylon directory exists in current working directory
+    import os
+    from pathlib import Path
+    pylon_dir = Path.cwd() / '.pylon'
+    pylon_dir.mkdir(exist_ok=True)
+    
     # Sync database before creating
     await sync_before_command(connection)
     
