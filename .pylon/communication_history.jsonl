@@ -1,5 +1,0 @@
-{"timestamp": "2025-08-09T16:05:08.490084", "sender": "user", "recipient": "agent_0_0", "message": "Hello, please help me with a Python script", "type": "direct", "status": "sent", "metadata": {}}
-{"timestamp": "2025-08-09T16:05:08.490217", "sender": "agent_0_1", "recipient": "agent_0_0", "message": "TASK_COMPLETE: Finished implementing the authentication API", "type": "task_complete", "status": "sent", "metadata": {"completion_summary": "Finished implementing the authentication API"}}
-{"timestamp": "2025-08-09T16:05:08.490271", "type": "lifecycle", "lifecycle_event": "created", "agent": "agent_0_2", "workspace": "agent_0", "metadata": {"session_type": "claude-code", "pane_index": 2}}
-{"timestamp": "2025-08-09T16:05:08.490314", "type": "lifecycle", "lifecycle_event": "closed", "agent": "agent_0_2", "workspace": "agent_0", "metadata": {"closed_by": "user"}}
-{"timestamp": "2025-08-09T16:05:08.490351", "sender": "agent_0_0", "recipient": "agent_0_1", "message": "Please review the code changes", "type": "queued", "status": "queued", "metadata": {"reason": "recipient busy"}}

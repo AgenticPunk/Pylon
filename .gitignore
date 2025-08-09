@@ -167,3 +167,12 @@ $RECYCLE.BIN/
 # Project specific
 .pylon_watch
 .claude/settings.local.json
+
+# Pylon runtime files (created in project directories)
+.pylon/
+!tests/.pylon/  # Allow test artifacts for CI
+
+# Test artifacts
+tests/__pycache__/
+tests/.pytest_cache/
+tests/*.pyc
