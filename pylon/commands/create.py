@@ -11,7 +11,7 @@ from pylon.utils.sync import sync_before_command
 from pylon.utils.session_builder import SessionBuilder
 from pylon.utils.communication_history import communication_history
 
-async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, auto_continue=False, auto_continue_max_turns=0, auto_continue_max_hours=0):
+async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, auto_continue=False, auto_continue_max_turns=0, auto_continue_max_hours=0, infinite_loop=False):
     """Main async function to create session."""
     # Ensure .pylon directory exists in current working directory
     import os
@@ -74,13 +74,23 @@ async def create_session(connection, session_type, panes, layout, command, fulls
                 'pane_index': i,
                 'command': pane.get('command', command),
                 'working_dir': pane.get('pwd', working_dir),
-                'auto_continue': auto_continue if session_type == 'claude-code' else False
+                'auto_continue': auto_continue if session_type == 'claude-code' else False,
+                'infinite_loop': infinite_loop if i == 0 else False  # Only orchestrator gets infinite flag
             }
         )
         
         # Enable auto-continue if requested for Claude Code sessions
         if auto_continue and session_type == 'claude-code':
             db.set_auto_continue_status(pane_alias, True, auto_continue_max_turns, auto_continue_max_hours)
+        
+        # Store infinite loop flag for orchestrator (first pane)
+        if infinite_loop and i == 0 and session_type == 'claude-code':
+            # Store in .pylon directory for the orchestrator to read
+            infinite_file = pylon_dir / 'INFINITE_LOOP'
+            with open(infinite_file, 'w') as f:
+                f.write(f"workspace: {window_alias}\n")
+                f.write(f"orchestrator: {pane_alias}\n")
+                f.write("enabled: true\n")
     
     # Now update session names with the final aliases
     session_names_map = {}
@@ -119,7 +129,8 @@ async def create_session(connection, session_type, panes, layout, command, fulls
 @click.option('--max-turns', default=0, type=int, help='Maximum number of turns for auto-continue mode (0 for infinite)')
 @click.option('--max-hours', default=0.0, type=float, help='Maximum hours for auto-continue mode (0 for infinite, supports decimals like 0.5)')
 @click.option('--append-system-prompt', help='Append additional text to the Claude Code system prompt')
-def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen, working_dir, alias, prompt, auto_continue, max_turns, max_hours, append_system_prompt):
+@click.option('--infinite', is_flag=True, help='Enable infinite improvement loop with automatic reviewer spawning')
+def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen, working_dir, alias, prompt, auto_continue, max_turns, max_hours, append_system_prompt, infinite):
     """Create various development sessions with iTerm2."""
     # Validate session flags
     is_valid, error_msg = SessionBuilder.validate_session_flags(claude_code, gemini)
@@ -181,9 +192,15 @@ def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen
         working_dir = os.getcwd()
     
     # Output initial status
+    extras = []
+    if auto_continue and session_type == 'claude-code':
+        extras.append("auto-continue enabled")
+    if infinite and session_type == 'claude-code':
+        extras.append("infinite improvement loop enabled")
+    
     print(json.dumps({
         "status": "starting", 
-        "message": f"Creating {session_type} session with {panes} panes in {layout} layout" + (" with auto-continue enabled" if auto_continue and session_type == 'claude-code' else "")
+        "message": f"Creating {session_type} session with {panes} panes in {layout} layout" + (f" with {', '.join(extras)}" if extras else "")
     }))
     sys.stdout.flush()
     
@@ -211,7 +228,8 @@ def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen
             connection, session_type, panes, layout, command if not commands else None, fullscreen, working_dir,
             window_alias=workspace_name, pane_aliases=list(alias) if alias else None,
             commands=commands if commands else None,
-            initial_prompt=prompt, auto_continue=auto_continue, auto_continue_max_turns=max_turns, auto_continue_max_hours=max_hours
+            initial_prompt=prompt, auto_continue=auto_continue, auto_continue_max_turns=max_turns, auto_continue_max_hours=max_hours,
+            infinite_loop=infinite
         )
     
     try:
