@@ -9,6 +9,7 @@ from pylon.utils.db_manager import DatabaseManager
 from pylon.utils.sync import sync_before_command
 from pylon.utils.session_monitor import session_monitor
 from pylon.utils.message_queue import message_queue
+from pylon.utils.communication_history import communication_history
 
 async def send_prompt_to_session(connection, alias, prompt_text, no_enter=False, force=False, sender=None):
     """Send prompt text to a specific session with smart queueing.
@@ -143,6 +144,16 @@ To: {alias}
                     sender=sender if sender else alias  # Track who's sending
                 )
                 queued_count += 1
+                
+                # Record queued message in history
+                communication_history.record_message(
+                    sender=sender if sender else 'user',
+                    recipient=target_alias,
+                    message=prompt_text,  # Use original message, not formatted
+                    message_type='queued',
+                    status='queued',
+                    metadata={'force': force, 'no_enter': no_enter}
+                )
                 continue
         
         # Mark target as busy when sending
@@ -190,6 +201,16 @@ To: {alias}
                             raise ValueError(f"Failed to send text to session {session_id}: {str(e)}")
                         
                         sent_count += 1
+                        
+                        # Record sent message in history
+                        communication_history.record_message(
+                            sender=sender if sender else 'user',
+                            recipient=target_alias if target_alias else alias,
+                            message=prompt_text,  # Use original message, not formatted
+                            message_type='direct',
+                            status='sent',
+                            metadata={'force': force, 'no_enter': no_enter}
+                        )
                         break
     
     if sent_count == 0 and queued_count == 0:

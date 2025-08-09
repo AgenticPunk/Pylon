@@ -8,6 +8,7 @@ from pylon.utils.iterm_manager import ITermManager
 from pylon.utils.db_manager import DatabaseManager
 from pylon.utils.sync import sync_before_command
 from pylon.utils.session_builder import SessionBuilder
+from pylon.utils.communication_history import communication_history
 
 async def add_pane_to_window(connection, window_alias, session_type, command, initial_prompt=None, watch=False):
     """Add a pane to an existing window."""
@@ -128,6 +129,21 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
     # Add to database
     import os
     pane_alias = db.create_pane(pane_info, window_alias, next_index)
+    
+    # Record agent creation in history
+    communication_history.record_agent_lifecycle(
+        agent_name=pane_alias,
+        event_type='created',
+        workspace=window_alias,
+        metadata={
+            'session_type': session_type,
+            'pane_index': next_index,
+            'command': command,
+            'working_dir': pane_info['pwd'],
+            'watch_enabled': watch if session_type == 'claude-code' else False,
+            'initial_prompt': initial_prompt[:100] if initial_prompt else None  # First 100 chars
+        }
+    )
     
     # Enable watch if requested
     if watch and session_type == 'claude-code':

@@ -7,6 +7,7 @@ import sys
 from pylon.utils.iterm_manager import ITermManager
 from pylon.utils.db_manager import DatabaseManager
 from pylon.utils.sync import sync_before_command
+from pylon.utils.communication_history import communication_history
 
 async def close_by_alias(connection, alias):
     """Async function to close a pane or window by alias."""
@@ -22,6 +23,26 @@ async def close_by_alias(connection, alias):
         # It's a pane alias
         result = await manager.close_pane(connection, pane_info['pane_id'])
         db.mark_pane_closed(alias)
+        
+        # Record agent closure in history
+        # Find the workspace this pane belongs to
+        workspace = None
+        sessions = db.get_active_sessions()
+        for session in sessions:
+            for pane in session.get('panes', []):
+                if pane['alias'] == alias:
+                    workspace = session['alias']
+                    break
+            if workspace:
+                break
+        
+        communication_history.record_agent_lifecycle(
+            agent_name=alias,
+            event_type='closed',
+            workspace=workspace or 'unknown',
+            metadata={'closed_by': 'user'}
+        )
+        
         return {"type": "pane", "alias": alias, **result}
     
     # Then check if it's a window alias
@@ -43,6 +64,14 @@ async def close_by_alias(connection, alias):
             try:
                 await manager.close_pane(connection, pane['pane_id'])
                 closed_panes.append(pane['alias'])
+                
+                # Record each pane closure
+                communication_history.record_agent_lifecycle(
+                    agent_name=pane['alias'],
+                    event_type='closed',
+                    workspace=alias,
+                    metadata={'closed_by': 'user', 'part_of_window_close': True}
+                )
             except:
                 pass  # Pane might already be closed
         

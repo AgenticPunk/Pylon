@@ -9,6 +9,7 @@ from pylon.utils.iterm_manager import ITermManager
 from pylon.utils.db_manager import DatabaseManager
 from pylon.utils.sync import sync_before_command
 from pylon.utils.session_builder import SessionBuilder
+from pylon.utils.communication_history import communication_history
 
 async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, auto_continue=False, auto_continue_max_turns=0, auto_continue_max_hours=0):
     """Main async function to create session."""
@@ -56,6 +57,20 @@ async def create_session(connection, session_type, panes, layout, command, fulls
             **pane,
             'alias': pane_alias
         })
+        
+        # Record agent creation in history
+        communication_history.record_agent_lifecycle(
+            agent_name=pane_alias,
+            event_type='created',
+            workspace=window_alias,
+            metadata={
+                'session_type': session_type,
+                'pane_index': i,
+                'command': pane.get('command', command),
+                'working_dir': pane.get('pwd', working_dir),
+                'auto_continue': auto_continue if session_type == 'claude-code' else False
+            }
+        )
         
         # Enable auto-continue if requested for Claude Code sessions
         if auto_continue and session_type == 'claude-code':
