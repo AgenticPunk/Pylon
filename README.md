@@ -4,6 +4,31 @@ A modular CLI tool for managing development sessions with iTerm2.
 
 ## Installation
 
+### Quick Install (Recommended)
+
+Use the installation script for a complete setup:
+
+```bash
+# Clone the repository
+git clone https://github.com/yourusername/pylon.git
+cd pylon
+
+# Run the installer (requires sudo for system directories)
+sudo ./install.sh
+```
+
+The installer will:
+- Check for macOS and Python 3.8+ compatibility
+- Create installation directory at `/usr/local/opt/pylon`
+- Set up a Python virtual environment
+- Install all dependencies
+- Create the `pylon` command in `/usr/local/bin`
+- Optionally update your PATH if needed
+
+### Manual Installation (Alternative)
+
+If you prefer not to use sudo or want a development setup:
+
 ```bash
 pip install -e .
 ```
