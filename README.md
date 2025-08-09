@@ -50,6 +50,11 @@ pylon create --gemini
 pylon create manager_workspace --claude-code
 pylon create ai_assistant --gemini
 
+# Create with specific model (Claude Code only)
+pylon create --claude-code --model opus
+pylon create --claude-code --model sonnet
+pylon create --claude-code --model haiku
+
 # Create with multiple panes
 pylon create --claude-code --panes 3
 pylon create --gemini --panes 4
@@ -132,6 +137,10 @@ pylon add agent_0 --claude-code
 
 # Add Gemini pane to existing window
 pylon add agent_0 --gemini
+
+# Add pane with specific model
+pylon add agent_0 --claude-code --model opus
+pylon add agent_0 --claude-code --model sonnet
 
 # Add pane with custom command
 pylon add agent_0 --command "python"

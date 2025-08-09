@@ -175,7 +175,8 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
 @click.option('--max-turns', default=0, type=int, help='Maximum number of turns for watch mode (0 for infinite)')
 @click.option('--max-hours', default=0.0, type=float, help='Maximum hours for watch mode (0 for infinite, supports decimals like 0.5)')
 @click.option('--append-system-prompt', help='Append additional text to the Claude Code system prompt')
-def add(window_alias, claude_code, gemini, command, prompt, watch, max_turns, max_hours, append_system_prompt):
+@click.option('--model', help='Specify model for Claude Code (opus, sonnet, haiku) - uses default if not specified')
+def add(window_alias, claude_code, gemini, command, prompt, watch, max_turns, max_hours, append_system_prompt, model):
     """Add a new pane to an existing window."""
     # Validate session flags
     is_valid, error_msg = SessionBuilder.validate_session_flags(claude_code, gemini)
@@ -209,7 +210,8 @@ def add(window_alias, claude_code, gemini, command, prompt, watch, max_turns, ma
             append_system_prompt=append_system_prompt,
             workspace_name=window_alias,
             agent_name=agent_name,
-            is_specialist=is_specialist
+            is_specialist=is_specialist,
+            model=model
         )
     
     # Output initial status

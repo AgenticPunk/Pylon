@@ -130,7 +130,8 @@ async def create_session(connection, session_type, panes, layout, command, fulls
 @click.option('--max-hours', default=0.0, type=float, help='Maximum hours for auto-continue mode (0 for infinite, supports decimals like 0.5)')
 @click.option('--append-system-prompt', help='Append additional text to the Claude Code system prompt')
 @click.option('--infinite', is_flag=True, help='Enable infinite improvement loop with automatic reviewer spawning')
-def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen, working_dir, alias, prompt, auto_continue, max_turns, max_hours, append_system_prompt, infinite):
+@click.option('--model', help='Specify model for Claude Code (opus, sonnet, haiku) - uses default if not specified')
+def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen, working_dir, alias, prompt, auto_continue, max_turns, max_hours, append_system_prompt, infinite, model):
     """Create various development sessions with iTerm2."""
     # Validate session flags
     is_valid, error_msg = SessionBuilder.validate_session_flags(claude_code, gemini)
@@ -169,7 +170,8 @@ def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen
                 custom_command=None,
                 append_system_prompt=append_system_prompt,
                 workspace_name=workspace_name,
-                agent_name=agent_name
+                agent_name=agent_name,
+                model=model
             )
             commands.append(pane_command)
             
@@ -184,7 +186,8 @@ def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen
                 custom_command=command,
                 append_system_prompt=append_system_prompt,
                 workspace_name=workspace_name,
-                agent_name=None  # No agent-specific prompt for non-claude sessions
+                agent_name=None,  # No agent-specific prompt for non-claude sessions
+                model=model
             )
     
     # Default to current working directory if not specified

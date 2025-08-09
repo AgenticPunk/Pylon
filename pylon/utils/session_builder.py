@@ -198,8 +198,9 @@ Start working on your assigned task now."""
         
         # Create prompts subdirectory if needed
         prompts_dir = pylon_dir / 'prompts'
-        if pylon_dir.exists():
-            prompts_dir.mkdir(exist_ok=True)
+        # Ensure both directories exist
+        pylon_dir.mkdir(exist_ok=True)
+        prompts_dir.mkdir(exist_ok=True)
         
         # Save the prompt to a markdown file
         filename = f"{agent_name}_system_prompt.md"
@@ -1170,7 +1171,7 @@ Begin working on your assigned task now."""
     
     @classmethod
     def build_command(cls, session_type, custom_command=None, append_system_prompt=None, 
-                     workspace_name=None, agent_name=None, is_specialist=False):
+                     workspace_name=None, agent_name=None, is_specialist=False, model=None):
         """Build the complete command for a session.
         
         Args:
@@ -1180,6 +1181,7 @@ Begin working on your assigned task now."""
             workspace_name: Name of the workspace (for system prompt)
             agent_name: Name of the agent (for system prompt)
             is_specialist: If True, only add Pylon system prompt, not task instructions
+            model: Model to use for Claude Code (opus, sonnet, haiku)
             
         Returns:
             Complete command string
@@ -1189,6 +1191,13 @@ Begin working on your assigned task now."""
             command = custom_command
         else:
             command = cls.DEFAULT_COMMANDS.get(session_type, '')
+            
+        # Add model flag for claude-code if specified
+        if session_type == 'claude-code' and model and not custom_command:
+            # Validate model name
+            valid_models = ['opus', 'sonnet', 'haiku']
+            if model.lower() in valid_models:
+                command += f' --model {model.lower()}'
         
         # For claude-code sessions, save system prompt to file and use cat
         if session_type == 'claude-code' and not custom_command:
