@@ -37,6 +37,7 @@ rm -rf .pylon 2>/dev/null
 # Run each test
 run_test "tests/test_communication_history.py" "Communication History Tests"
 run_test "tests/test_infinite_mode.py" "Infinite Mode Tests"
+run_test "tests/test_codex_support.py" "Codex Support Tests"
 
 # Clean up test artifacts
 rm -rf .pylon 2>/dev/null

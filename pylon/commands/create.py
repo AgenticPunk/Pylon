@@ -101,11 +101,14 @@ async def create_session(connection, session_type, panes, layout, command, fulls
     await manager.update_session_names(connection, result['window_id'], session_names_map)
     
     # Send initial prompts
-    # For Gemini, send system prompts first
-    if session_type == 'gemini' and gemini_prompts:
+    # For Gemini and Codex, send system prompts first
+    if session_type in ['gemini', 'codex'] and gemini_prompts:
         import asyncio
-        # Wait for Gemini to authenticate
-        await asyncio.sleep(7)
+        # Wait for CLI to initialize
+        if session_type == 'gemini':
+            await asyncio.sleep(7)  # Gemini needs time for auth
+        else:  # codex
+            await asyncio.sleep(2)  # Codex needs less time
         
         for i, pane_data in enumerate(pane_aliases_result):
             if i < len(gemini_prompts) and gemini_prompts[i]:
@@ -118,7 +121,7 @@ async def create_session(connection, session_type, panes, layout, command, fulls
                 # Small delay between prompts
                 await asyncio.sleep(0.5)
     
-    # Send user's initial prompt if provided (after system prompts for Gemini)
+    # Send user's initial prompt if provided (after system prompts for Gemini/Codex)
     if initial_prompt:
         # Send prompt to all panes
         await manager.send_prompt_to_panes(connection, [p['pane_id'] for p in pane_aliases_result], initial_prompt, session_type)
@@ -134,6 +137,7 @@ async def create_session(connection, session_type, panes, layout, command, fulls
 @click.argument('window_alias', required=False)
 @click.option('--claude-code', is_flag=True, help='Create Claude Code session')
 @click.option('--gemini', is_flag=True, help='Create Gemini session')
+@click.option('--codex', is_flag=True, help='Create Codex session')
 @click.option('--panes', '-p', default=1, help='Number of panes to create (default: 1)')
 @click.option('--layout', '-l', type=click.Choice(['horizontal', 'vertical', 'grid']), 
               default='horizontal', help='Pane layout (default: horizontal)')
@@ -149,10 +153,10 @@ async def create_session(connection, session_type, panes, layout, command, fulls
 @click.option('--append-system-prompt', help='Append additional text to the Claude Code system prompt')
 @click.option('--infinite', is_flag=True, help='Enable infinite improvement loop with automatic reviewer spawning')
 @click.option('--model', help='Specify model for Claude Code (opus, sonnet, haiku) - uses default if not specified')
-def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen, working_dir, alias, prompt, auto_continue, max_turns, max_hours, append_system_prompt, infinite, model):
+def create(window_alias, claude_code, gemini, codex, panes, layout, command, fullscreen, working_dir, alias, prompt, auto_continue, max_turns, max_hours, append_system_prompt, infinite, model):
     """Create various development sessions with iTerm2."""
     # Validate session flags
-    is_valid, error_msg = SessionBuilder.validate_session_flags(claude_code, gemini)
+    is_valid, error_msg = SessionBuilder.validate_session_flags(claude_code, gemini, codex)
     if not is_valid:
         print(json.dumps({
             "status": "error",
@@ -161,11 +165,11 @@ def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen
         sys.exit(1)
     
     # Default to claude-code if no session type is specified
-    if not claude_code and not gemini and not command:
+    if not claude_code and not gemini and not codex and not command:
         claude_code = True
     
     # Determine session type
-    session_type = SessionBuilder.get_session_type(claude_code, gemini, command)
+    session_type = SessionBuilder.get_session_type(claude_code, gemini, codex, command)
     
     # Build commands for each pane with appropriate system prompts
     # Generate a unique workspace name if not provided
@@ -180,7 +184,7 @@ def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen
     # Track if orchestrator is being created  
     has_orchestrator = False
     
-    if not command and (session_type == 'claude-code' or session_type == 'gemini'):
+    if not command and (session_type == 'claude-code' or session_type == 'gemini' or session_type == 'codex'):
         # Build different commands for each pane with role-based system prompts
         for i in range(panes):
             agent_name = SessionBuilder.get_agent_name_for_create(workspace_name, list(alias) if alias else None, i)
@@ -266,7 +270,7 @@ def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen
             commands=commands if commands else None,
             initial_prompt=prompt, auto_continue=auto_continue, auto_continue_max_turns=max_turns, auto_continue_max_hours=max_hours,
             infinite_loop=infinite,
-            gemini_prompts=gemini_prompts if session_type == 'gemini' else None
+            gemini_prompts=gemini_prompts if session_type in ['gemini', 'codex'] else None
         )
     
     try:

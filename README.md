@@ -1,6 +1,6 @@
 # Pylon
 
-A modular CLI tool for managing development sessions with iTerm2.
+A modular CLI tool for managing development sessions with iTerm2. Supports Claude Code, Gemini, and Codex CLI tools for multi-agent AI orchestration.
 
 ## Installation
 
@@ -46,9 +46,13 @@ pylon create
 # Create Gemini session
 pylon create --gemini
 
+# Create Codex session
+pylon create --codex
+
 # Create with custom window alias
 pylon create manager_workspace --claude-code
 pylon create ai_assistant --gemini
+pylon create dev_team --codex
 
 # Create with specific model (Claude Code only)
 pylon create --claude-code --model opus
@@ -58,6 +62,7 @@ pylon create --claude-code --model haiku
 # Create with multiple panes
 pylon create --claude-code --panes 3
 pylon create --gemini --panes 4
+pylon create --codex --panes 2
 
 # Create with custom aliases for each pane
 pylon create dev_team --claude-code --panes 3 --alias frontend --alias backend --alias database
@@ -78,10 +83,12 @@ pylon create --claude-code --fullscreen
 # Create with initial prompt (sent to all panes)
 pylon create --claude-code --panes 2 --prompt "write a Python web scraper"
 pylon create --gemini --panes 2 --prompt "create a REST API with Go"  # Auto-waits for Gemini auth
+pylon create --codex --panes 2 --prompt "build a microservice architecture"  # Codex handles initial message
 
 # Multi-line prompt example
 pylon create analysis --claude-code --prompt "analyze this data:\n1. Sales figures\n2. Customer feedback"
 pylon create research --gemini --prompt "research these topics:\n1. Machine learning trends\n2. Cloud architecture patterns"
+pylon create architecture --codex --prompt "design these systems:\n1. Event-driven architecture\n2. Distributed caching layer"
 
 # Infinite improvement loop mode
 pylon create project --claude-code --infinite
@@ -138,6 +145,9 @@ pylon add agent_0 --claude-code
 # Add Gemini pane to existing window
 pylon add agent_0 --gemini
 
+# Add Codex pane to existing window
+pylon add agent_0 --codex
+
 # Add pane with specific model
 pylon add agent_0 --claude-code --model opus
 pylon add agent_0 --claude-code --model sonnet
@@ -148,10 +158,12 @@ pylon add agent_0 --command "python"
 # Add to custom-named window
 pylon add manager_workspace --claude-code
 pylon add ai_assistant --gemini
+pylon add dev_team --codex
 
 # Add pane with initial prompt
 pylon add agent_0 --claude-code --prompt "help me debug this Python function"
 pylon add agent_0 --gemini --prompt "optimize this database query"
+pylon add agent_0 --codex --prompt "refactor this codebase for better performance"
 ```
 
 Close sessions using aliases:
@@ -242,7 +254,7 @@ pylon execute examples/agent_config_example.json
 {
   "action": "create|add|close|list",
   "window_alias": "optional_window_name",
-  "session_type": "claude-code|gemini",
+  "session_type": "claude-code|gemini|codex",
   "panes": 3,
   "layout": "horizontal|vertical|grid",
   "command": "optional_custom_command",
@@ -425,7 +437,7 @@ Pylon supports both automatic and custom aliases:
 - **JSON automation**: Execute complex operations from JSON configuration files
 - **iTerm2 naming**: Window titles and session names reflect your custom aliases
 - **Flexible close syntax**: Support for window_pane notation (e.g., workspace_tom)
-- **Multi-AI support**: Compatible with Claude Code and Gemini CLI tools
+- **Multi-AI support**: Compatible with Claude Code, Gemini, and Codex CLI tools
 - **Communication history**: Track all agent interactions in JSONL format
 - **Infinite improvement loop**: Continuous autonomous project enhancement with --infinite flag
 - **Event-driven coordination**: No inefficient waiting, uses pylon commands for automation

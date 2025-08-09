@@ -70,9 +70,13 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
     # Send initial prompts
     import asyncio
     
-    # For Gemini, send system prompt first
-    if session_type == 'gemini' and gemini_system_prompt:
-        await asyncio.sleep(7)  # Wait for Gemini auth
+    # For Gemini/Codex, send system prompt first
+    if session_type in ['gemini', 'codex'] and gemini_system_prompt:
+        # Different wait times for different CLIs
+        if session_type == 'gemini':
+            await asyncio.sleep(7)  # Wait for Gemini auth
+        else:  # codex
+            await asyncio.sleep(2)  # Codex needs less time
         await new_session.async_send_text(gemini_system_prompt)
         await asyncio.sleep(0.1)
         await new_session.async_send_text("\r")
@@ -80,10 +84,12 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
     
     # Send user's initial prompt if provided
     if initial_prompt:
-        # Add delay for session to be ready (if not already delayed for Gemini)
-        if session_type != 'gemini' or not gemini_system_prompt:
+        # Add delay for session to be ready (if not already delayed for Gemini/Codex)
+        if session_type not in ['gemini', 'codex'] or not gemini_system_prompt:
             if session_type == 'gemini':
                 await asyncio.sleep(7)  # 6 seconds for auth + 1 second buffer
+            elif session_type == 'codex':
+                await asyncio.sleep(2)  # Codex needs less time
             elif 'claude' in command:
                 await asyncio.sleep(2)  # Claude Code needs time to initialize
             else:
@@ -92,7 +98,7 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
         # Check if it's Claude Code
         is_claude_code = 'claude' in command
         
-        if session_type == 'gemini' or is_claude_code:
+        if session_type in ['gemini', 'codex'] or is_claude_code:
             # Send text instantly without character-by-character delays
             prompt_length = len(initial_prompt)
             
@@ -180,6 +186,7 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
 @click.argument('window_alias')
 @click.option('--claude-code', is_flag=True, help='Add Claude Code pane')
 @click.option('--gemini', is_flag=True, help='Add Gemini pane')
+@click.option('--codex', is_flag=True, help='Add Codex pane')
 @click.option('--command', '-c', help='Custom command to run in the new pane')
 @click.option('--prompt', help='Initial prompt to send to the new pane after creation')
 @click.option('--watch', is_flag=True, help='Enable auto-continuation for Claude Code sessions')
@@ -187,10 +194,10 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
 @click.option('--max-hours', default=0.0, type=float, help='Maximum hours for watch mode (0 for infinite, supports decimals like 0.5)')
 @click.option('--append-system-prompt', help='Append additional text to the Claude Code system prompt')
 @click.option('--model', help='Specify model for Claude Code (opus, sonnet, haiku) - uses default if not specified')
-def add(window_alias, claude_code, gemini, command, prompt, watch, max_turns, max_hours, append_system_prompt, model):
+def add(window_alias, claude_code, gemini, codex, command, prompt, watch, max_turns, max_hours, append_system_prompt, model):
     """Add a new pane to an existing window."""
     # Validate session flags
-    is_valid, error_msg = SessionBuilder.validate_session_flags(claude_code, gemini)
+    is_valid, error_msg = SessionBuilder.validate_session_flags(claude_code, gemini, codex)
     if not is_valid:
         print(json.dumps({
             "status": "error",
@@ -198,15 +205,15 @@ def add(window_alias, claude_code, gemini, command, prompt, watch, max_turns, ma
         }))
         sys.exit(1)
     
-    if not claude_code and not gemini and not command:
+    if not claude_code and not gemini and not codex and not command:
         click.echo(json.dumps({
             "status": "error",
-            "message": "Please specify either --claude-code, --gemini, or --command"
+            "message": "Please specify either --claude-code, --gemini, --codex, or --command"
         }))
         sys.exit(1)
     
     # Determine session type
-    session_type = SessionBuilder.get_session_type(claude_code, gemini, command)
+    session_type = SessionBuilder.get_session_type(claude_code, gemini, codex, command)
     
     # Build command with system prompt
     gemini_system_prompt = None
