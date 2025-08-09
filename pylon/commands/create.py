@@ -11,7 +11,7 @@ from pylon.utils.sync import sync_before_command
 from pylon.utils.session_builder import SessionBuilder
 from pylon.utils.communication_history import communication_history
 
-async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, auto_continue=False, auto_continue_max_turns=0, auto_continue_max_hours=0, infinite_loop=False):
+async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, auto_continue=False, auto_continue_max_turns=0, auto_continue_max_hours=0, infinite_loop=False, gemini_prompts=None):
     """Main async function to create session."""
     # Ensure .pylon directory exists in current working directory
     import os
@@ -100,7 +100,25 @@ async def create_session(connection, session_type, panes, layout, command, fulls
     # Update iTerm2 session names
     await manager.update_session_names(connection, result['window_id'], session_names_map)
     
-    # Send initial prompt if provided
+    # Send initial prompts
+    # For Gemini, send system prompts first
+    if session_type == 'gemini' and gemini_prompts:
+        import asyncio
+        # Wait for Gemini to authenticate
+        await asyncio.sleep(7)
+        
+        for i, pane_data in enumerate(pane_aliases_result):
+            if i < len(gemini_prompts) and gemini_prompts[i]:
+                await manager.send_prompt_to_panes(
+                    connection, 
+                    [pane_data['pane_id']], 
+                    gemini_prompts[i], 
+                    session_type
+                )
+                # Small delay between prompts
+                await asyncio.sleep(0.5)
+    
+    # Send user's initial prompt if provided (after system prompts for Gemini)
     if initial_prompt:
         # Send prompt to all panes
         await manager.send_prompt_to_panes(connection, [p['pane_id'] for p in pane_aliases_result], initial_prompt, session_type)
@@ -157,15 +175,16 @@ def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen
         import time
         workspace_name = f"workspace_{int(time.time())}"
     commands = []
+    gemini_prompts = []  # Store Gemini system prompts to send after creation
     
     # Track if orchestrator is being created  
     has_orchestrator = False
     
-    if not command and session_type == 'claude-code':
+    if not command and (session_type == 'claude-code' or session_type == 'gemini'):
         # Build different commands for each pane with role-based system prompts
         for i in range(panes):
             agent_name = SessionBuilder.get_agent_name_for_create(workspace_name, list(alias) if alias else None, i)
-            pane_command = SessionBuilder.build_command(
+            result = SessionBuilder.build_command(
                 session_type=session_type,
                 custom_command=None,
                 append_system_prompt=append_system_prompt,
@@ -173,22 +192,36 @@ def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen
                 agent_name=agent_name,
                 model=model
             )
+            
+            # Handle tuple return for Gemini
+            if isinstance(result, tuple):
+                pane_command, gemini_prompt = result
+                gemini_prompts.append(gemini_prompt)
+            else:
+                pane_command = result
+                gemini_prompts.append(None)
+            
             commands.append(pane_command)
             
             # First pane is the orchestrator
             if i == 0:
                 has_orchestrator = True
     else:
-        # Use the same command for all panes (non-claude-code or custom command)
+        # Use the same command for all panes (custom command)
         if not command:
-            command = SessionBuilder.build_command(
+            result = SessionBuilder.build_command(
                 session_type=session_type,
                 custom_command=command,
                 append_system_prompt=append_system_prompt,
                 workspace_name=workspace_name,
-                agent_name=None,  # No agent-specific prompt for non-claude sessions
+                agent_name=None,
                 model=model
             )
+            # Handle tuple return
+            if isinstance(result, tuple):
+                command, _ = result
+            else:
+                command = result
     
     # Default to current working directory if not specified
     if not working_dir:
@@ -232,7 +265,8 @@ def create(window_alias, claude_code, gemini, panes, layout, command, fullscreen
             window_alias=workspace_name, pane_aliases=list(alias) if alias else None,
             commands=commands if commands else None,
             initial_prompt=prompt, auto_continue=auto_continue, auto_continue_max_turns=max_turns, auto_continue_max_hours=max_hours,
-            infinite_loop=infinite
+            infinite_loop=infinite,
+            gemini_prompts=gemini_prompts if session_type == 'gemini' else None
         )
     
     try:

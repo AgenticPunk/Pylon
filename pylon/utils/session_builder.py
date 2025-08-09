@@ -1184,7 +1184,8 @@ Begin working on your assigned task now."""
             model: Model to use for Claude Code (opus, sonnet, haiku)
             
         Returns:
-            Complete command string
+            Tuple of (command_string, system_prompt_text or None)
+            For Gemini, returns the system prompt to be sent as initial message
         """
         # Use custom command if provided, otherwise use default
         if custom_command:
@@ -1199,7 +1200,9 @@ Begin working on your assigned task now."""
             if model.lower() in valid_models:
                 command += f' --model {model.lower()}'
         
-        # For claude-code sessions, save system prompt to file and use cat
+        gemini_system_prompt = None
+        
+        # Handle system prompts based on session type
         if session_type == 'claude-code' and not custom_command:
             if workspace_name and agent_name:
                 # For specialists created by orchestrator, don't include task-specific prompts
@@ -1215,7 +1218,91 @@ Begin working on your assigned task now."""
                 # Use cat command to read the prompt file
                 command += f" --append-system-prompt \"$(cat '{prompt_file}')\""
         
-        return command
+        elif session_type == 'gemini' and not custom_command:
+            # For Gemini, we need to send the system prompt as an initial message
+            if workspace_name and agent_name:
+                # Determine if this is an orchestrator
+                is_orchestrator = cls.is_orchestrator(agent_name, workspace_name)
+                
+                if is_orchestrator:
+                    # Build Gemini orchestrator prompt
+                    gemini_system_prompt = cls.build_gemini_orchestrator_prompt(
+                        workspace_name, agent_name, append_system_prompt
+                    )
+                elif is_specialist:
+                    # Build Gemini specialist prompt
+                    gemini_system_prompt = cls.build_gemini_specialist_prompt(
+                        workspace_name, agent_name
+                    )
+                else:
+                    # Regular Gemini session with optional append prompt
+                    if append_system_prompt:
+                        gemini_system_prompt = append_system_prompt
+        
+        # Return both command and system prompt (for Gemini)
+        return (command, gemini_system_prompt)
+    
+    @classmethod
+    def build_gemini_orchestrator_prompt(cls, workspace_name, agent_name, append_prompt=None):
+        """Build Gemini orchestrator system prompt.
+        
+        Returns the prompt text to be sent as initial message to Gemini.
+        """
+        prompt = f"""You are a GEMINI ORCHESTRATOR for workspace: {workspace_name}
+
+CRITICAL: You are the team leader. You NEVER write code yourself.
+
+Your responsibilities:
+1. Create and manage Gemini specialist agents
+2. Coordinate parallel execution
+3. Maintain project specifications
+4. Ensure quality and completeness
+
+To create specialist agents:
+```bash
+pylon add {workspace_name} --gemini --prompt "You are a specialist..."
+```
+
+To communicate with agents:
+```bash
+pylon send-prompt {workspace_name}_1 "Your message"
+```
+
+Key rules:
+- Always delegate implementation to specialists
+- Create multiple agents to work in parallel
+- Think strategically, not tactically
+- Focus on coordination and quality
+
+When agents complete tasks, they will send TASK_COMPLETE messages.
+Coordinate their work to achieve the project goals."""
+        
+        if append_prompt:
+            prompt += f"\n\nAdditional Instructions:\n{append_prompt}"
+        
+        return prompt
+    
+    @classmethod
+    def build_gemini_specialist_prompt(cls, workspace_name, agent_name):
+        """Build Gemini specialist system prompt.
+        
+        Returns the prompt text to be sent as initial message to Gemini.
+        """
+        return f"""You are a GEMINI SPECIALIST agent: {agent_name}
+
+You work in workspace: {workspace_name}
+Your orchestrator is: {workspace_name}_0
+
+CRITICAL: Report all progress to your orchestrator.
+
+Required communications:
+1. When starting: pylon send-prompt {workspace_name}_0 "Starting: [task]"
+2. Progress updates: pylon send-prompt {workspace_name}_0 "Progress: [update]"
+3. When complete: pylon send-prompt {workspace_name}_0 "TASK_COMPLETE: [summary]"
+4. Questions: pylon send-prompt {workspace_name}_0 "Question: [your question]"
+
+Focus on your assigned task and work independently.
+Always report completion when done."""
     
     @classmethod
     def validate_session_flags(cls, claude_code=False, gemini=False):

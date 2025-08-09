@@ -10,7 +10,7 @@ from pylon.utils.sync import sync_before_command
 from pylon.utils.session_builder import SessionBuilder
 from pylon.utils.communication_history import communication_history
 
-async def add_pane_to_window(connection, window_alias, session_type, command, initial_prompt=None, watch=False):
+async def add_pane_to_window(connection, window_alias, session_type, command, initial_prompt=None, watch=False, gemini_system_prompt=None):
     """Add a pane to an existing window."""
     # Ensure .pylon directory exists in current working directory
     from pathlib import Path
@@ -67,16 +67,27 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
         await new_session.async_send_text(f"cd {window_pwd}\n")
     await new_session.async_send_text(f"{command}\n")
     
-    # Send initial prompt if provided
+    # Send initial prompts
+    import asyncio
+    
+    # For Gemini, send system prompt first
+    if session_type == 'gemini' and gemini_system_prompt:
+        await asyncio.sleep(7)  # Wait for Gemini auth
+        await new_session.async_send_text(gemini_system_prompt)
+        await asyncio.sleep(0.1)
+        await new_session.async_send_text("\r")
+        await asyncio.sleep(0.5)  # Small delay before user prompt
+    
+    # Send user's initial prompt if provided
     if initial_prompt:
-        # Add delay for session to be ready
-        import asyncio
-        if session_type == 'gemini':
-            await asyncio.sleep(7)  # 6 seconds for auth + 1 second buffer
-        elif 'claude' in command:
-            await asyncio.sleep(2)  # Claude Code needs time to initialize
-        else:
-            await asyncio.sleep(1)
+        # Add delay for session to be ready (if not already delayed for Gemini)
+        if session_type != 'gemini' or not gemini_system_prompt:
+            if session_type == 'gemini':
+                await asyncio.sleep(7)  # 6 seconds for auth + 1 second buffer
+            elif 'claude' in command:
+                await asyncio.sleep(2)  # Claude Code needs time to initialize
+            else:
+                await asyncio.sleep(1)
         
         # Check if it's Claude Code
         is_claude_code = 'claude' in command
@@ -198,13 +209,14 @@ def add(window_alias, claude_code, gemini, command, prompt, watch, max_turns, ma
     session_type = SessionBuilder.get_session_type(claude_code, gemini, command)
     
     # Build command with system prompt
+    gemini_system_prompt = None
     if not command:
         agent_name = SessionBuilder.get_agent_name_for_add(window_alias)
         
         # Check if this is being called by an orchestrator (no append_system_prompt means orchestrator is creating specialist)
         is_specialist = not append_system_prompt
         
-        command = SessionBuilder.build_command(
+        result = SessionBuilder.build_command(
             session_type=session_type,
             custom_command=command,
             append_system_prompt=append_system_prompt,
@@ -213,6 +225,12 @@ def add(window_alias, claude_code, gemini, command, prompt, watch, max_turns, ma
             is_specialist=is_specialist,
             model=model
         )
+        
+        # Handle tuple return for Gemini
+        if isinstance(result, tuple):
+            command, gemini_system_prompt = result
+        else:
+            command = result
     
     # Output initial status
     print(json.dumps({
@@ -238,7 +256,7 @@ def add(window_alias, claude_code, gemini, command, prompt, watch, max_turns, ma
     result = None
     async def run(connection):
         nonlocal result
-        result = await add_pane_to_window(connection, window_alias, session_type, command, initial_prompt=prompt, watch=watch)
+        result = await add_pane_to_window(connection, window_alias, session_type, command, initial_prompt=prompt, watch=watch, gemini_system_prompt=gemini_system_prompt)
     
     try:
         iterm2.run_until_complete(run)
