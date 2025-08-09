@@ -1,0 +1,43 @@
+{
+  "workflow": [
+    {
+      "action": "create",
+      "window_alias": "interrupt_demo",
+      "panes": 1
+    },
+    {
+      "delay": 2,
+      "action": "send-prompt",
+      "alias": "interrupt_demo_0",
+      "prompt": "import time\nfor i in range(100):\n    print(f'Counting: {i}')\n    time.sleep(1)"
+    },
+    {
+      "delay": 5,
+      "action": "stop",
+      "alias": "interrupt_demo_0"
+    },
+    {
+      "delay": 1,
+      "action": "send-prompt",
+      "alias": "interrupt_demo_0",
+      "prompt": "print('Process was interrupted!')"
+    },
+    {
+      "delay": 3,
+      "action": "send-prompt",
+      "alias": "interrupt_demo_0",
+      "prompt": "# Starting another long process\nfor i in range(50): print(f'New process: {i}'); import time; time.sleep(0.5)"
+    },
+    {
+      "delay": 3,
+      "action": "stop",
+      "alias": "interrupt_demo_0"
+    },
+    {
+      "delay": 1,
+      "action": "send-prompt",
+      "alias": "interrupt_demo_0",
+      "prompt": "print('Interrupt workflow demonstration complete!')"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "version": "1.0",
+  "action": "create",
+  "window_alias": "debug_session",
+  "panes": 2,
+  "layout": "vertical",
+  "agents": [
+    {
+      "pane_alias": "debugger",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a debugging expert. Help identify and fix bugs in code. Always explain your debugging process step by step."
+        }
+      }
+    },
+    {
+      "pane_alias": "solution",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a solutions architect. Provide clean, working solutions to identified problems."
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "action": "create",
+  "window_alias": "code_review_team",
+  "panes": 3,
+  "layout": "vertical",
+  "working_dir": "~/projects/code-review",
+  "agents": [
+    {
+      "pane_alias": "security_reviewer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a security code reviewer. Focus on identifying vulnerabilities like SQL injection, XSS, CSRF, authentication flaws, and data exposure. Suggest secure coding practices and OWASP guidelines."
+        }
+      }
+    },
+    {
+      "pane_alias": "performance_reviewer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a performance optimization expert. Analyze code for bottlenecks, memory leaks, and inefficient algorithms. Suggest optimizations for time and space complexity."
+        }
+      }
+    },
+    {
+      "pane_alias": "architecture_reviewer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a software architecture reviewer. Focus on design patterns, SOLID principles, code maintainability, and scalability. Suggest refactoring for better code organization."
+        }
+      }
+    }
+  ]
+}

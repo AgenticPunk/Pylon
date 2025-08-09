@@ -1,0 +1,209 @@
+"""Add command for adding panes to existing windows."""
+
+import click
+import iterm2
+import json
+import sys
+from pylon.utils.iterm_manager import ITermManager
+from pylon.utils.db_manager import DatabaseManager
+from pylon.utils.sync import sync_before_command
+
+async def add_pane_to_window(connection, window_alias, session_type, command, initial_prompt=None, watch=False):
+    """Add a pane to an existing window."""
+    # Sync database before adding
+    await sync_before_command(connection)
+    
+    manager = ITermManager()
+    db = DatabaseManager()
+    
+    # Get window info from database
+    window_info = db.get_window_by_alias(window_alias)
+    if not window_info:
+        raise ValueError(f"No active window found with alias: {window_alias}")
+    
+    # Get the app
+    app = await iterm2.async_get_app(connection)
+    
+    # Find the window in iTerm2
+    target_window = None
+    for window in app.windows:
+        if window.window_id == window_info['window_id']:
+            target_window = window
+            break
+    
+    if not target_window:
+        raise ValueError(f"Window {window_alias} exists in database but not in iTerm2")
+    
+    # Get the current tab and sessions
+    tab = target_window.current_tab
+    existing_sessions = list(tab.sessions)
+    
+    if not existing_sessions:
+        raise ValueError(f"No sessions found in window {window_alias}")
+    
+    # Get the last session to split from
+    last_session = existing_sessions[-1]
+    
+    # Create new pane by splitting the last one
+    new_session = await last_session.async_split_pane(vertical=True)
+    
+    # Get working directory from the first pane in the window
+    sessions = db.get_active_sessions()
+    window_pwd = None
+    for session in sessions:
+        if session['alias'] == window_alias and session['panes']:
+            window_pwd = session['panes'][0]['pwd']
+            break
+    
+    # Set working directory and run command
+    if window_pwd:
+        await new_session.async_send_text(f"cd {window_pwd}\n")
+    await new_session.async_send_text(f"{command}\n")
+    
+    # Send initial prompt if provided
+    if initial_prompt:
+        # Add delay for Gemini authentication
+        if session_type == 'gemini':
+            import asyncio
+            await asyncio.sleep(7)  # 6 seconds for auth + 1 second buffer
+        else:
+            import asyncio
+            await asyncio.sleep(1)
+        if session_type == 'gemini':
+            # For Gemini, send text character by character with small delays
+            for char in initial_prompt:
+                await new_session.async_send_text(char)
+                await asyncio.sleep(0.01)  # 10ms delay between characters
+            await asyncio.sleep(0.1)  # Small delay before enter
+            await new_session.async_send_text("\r")
+        else:
+            # For others, send text normally
+            await new_session.async_send_text(initial_prompt)
+            await new_session.async_send_text("\r")
+    
+    # Get the next pane index
+    current_panes = db.get_active_sessions()
+    max_index = -1
+    for session in current_panes:
+        if session['alias'] == window_alias:
+            for pane in session['panes']:
+                # Extract index from alias like "agent_0_2"
+                pane_index = int(pane['alias'].split('_')[-1])
+                max_index = max(max_index, pane_index)
+    
+    next_index = max_index + 1
+    
+    # Create pane info
+    pane_info = {
+        'pane_id': new_session.session_id,
+        'window_id': window_info['window_id'],
+        'tab_id': tab.tab_id,
+        'command': command,
+        'pwd': window_pwd or os.getcwd()
+    }
+    
+    # Add to database
+    import os
+    pane_alias = db.create_pane(pane_info, window_alias, next_index)
+    
+    # Enable watch if requested
+    if watch and session_type == 'claude-code':
+        db.set_watch_status(pane_alias, True, max_turns, max_hours)
+    
+    return {
+        'window_alias': window_alias,
+        'new_pane': {
+            'alias': pane_alias,
+            'pane_id': new_session.session_id,
+            'command': command,
+            'pwd': pane_info['pwd'],
+            'watch_enabled': watch and session_type == 'claude-code'
+        }
+    }
+
+@click.command()
+@click.argument('window_alias')
+@click.option('--claude-code', is_flag=True, help='Add Claude Code pane')
+@click.option('--gemini', is_flag=True, help='Add Gemini pane')
+@click.option('--command', '-c', help='Custom command to run in the new pane')
+@click.option('--prompt', help='Initial prompt to send to the new pane after creation')
+@click.option('--watch', is_flag=True, help='Enable auto-continuation for Claude Code sessions')
+@click.option('--max-turns', default=0, type=int, help='Maximum number of turns for watch mode (0 for infinite)')
+@click.option('--max-hours', default=0.0, type=float, help='Maximum hours for watch mode (0 for infinite, supports decimals like 0.5)')
+def add(window_alias, claude_code, gemini, command, prompt, watch, max_turns, max_hours):
+    """Add a new pane to an existing window."""
+    # Validate only one session type is specified
+    if claude_code and gemini:
+        print(json.dumps({
+            "status": "error",
+            "message": "Cannot specify both --claude-code and --gemini"
+        }))
+        sys.exit(1)
+    
+    if not claude_code and not gemini and not command:
+        click.echo(json.dumps({
+            "status": "error",
+            "message": "Please specify either --claude-code, --gemini, or --command"
+        }))
+        sys.exit(1)
+    
+    # Set default command based on session type
+    if claude_code and not command:
+        command = 'claude --dangerously-skip-permissions'
+    elif gemini and not command:
+        command = 'gemini'
+    
+    # Determine session type
+    if claude_code:
+        session_type = 'claude-code'
+    elif gemini:
+        session_type = 'gemini'
+    else:
+        session_type = 'custom'
+    
+    # Output initial status
+    print(json.dumps({
+        "status": "starting",
+        "message": f"Adding {session_type} pane to {window_alias}" + (" with watch enabled" if watch and session_type == 'claude-code' else "")
+    }))
+    sys.stdout.flush()
+    
+    # Configure Claude hooks if watch is enabled
+    if watch and session_type == 'claude-code':
+        from pylon.commands.watch import setup_claude_hooks, create_watch_file
+        # Get working directory from first pane in the window
+        db = DatabaseManager()
+        sessions = db.get_active_sessions()
+        working_dir = None
+        for session in sessions:
+            if session['alias'] == window_alias and session['panes']:
+                working_dir = session['panes'][0]['pwd']
+                break
+        setup_claude_hooks(working_dir)
+        create_watch_file(working_dir, enabled=True, max_turns=max_turns, max_hours=max_hours)
+    
+    result = None
+    async def run(connection):
+        nonlocal result
+        result = await add_pane_to_window(connection, window_alias, session_type, command, initial_prompt=prompt, watch=watch)
+    
+    try:
+        iterm2.run_until_complete(run)
+        # Output success
+        print(json.dumps({
+            "status": "success",
+            "message": f"Successfully added pane to {window_alias}",
+            "data": result
+        }))
+    except ValueError as e:
+        print(json.dumps({
+            "status": "error",
+            "message": str(e)
+        }))
+        sys.exit(1)
+    except Exception as e:
+        print(json.dumps({
+            "status": "error",
+            "message": f"Failed to add pane: {str(e)}"
+        }))
+        sys.exit(1)

@@ -1,0 +1,52 @@
+{
+  "workflow": [
+    {
+      "action": "create",
+      "window_alias": "dev_workflow",
+      "panes": 2,
+      "layout": "horizontal",
+      "agents": [
+        {
+          "pane_alias": "coder",
+          "type": "claude",
+          "config": {
+            "command": "claude",
+            "flags": {
+              "--dangerously-skip-permissions": true,
+              "--system-prompt": "You are an expert Python developer."
+            }
+          }
+        },
+        {
+          "pane_alias": "tester",
+          "type": "claude",
+          "config": {
+            "command": "claude",
+            "flags": {
+              "--dangerously-skip-permissions": true,
+              "--system-prompt": "You are a testing expert. Write comprehensive tests."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "delay": 2,
+      "action": "send-prompt",
+      "alias": "coder",
+      "prompt": "Create a Python class for managing a todo list with add, remove, and list methods"
+    },
+    {
+      "delay": 5,
+      "action": "send-prompt",
+      "alias": "tester",
+      "prompt": "Write unit tests for the todo list class above using pytest"
+    },
+    {
+      "delay": 10,
+      "action": "send-prompt",
+      "alias": "coder",
+      "prompt": "Review the tests and improve the code based on test requirements"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "workflow": [
+    {
+      "action": "create",
+      "window_alias": "gemini_dev",
+      "session_type": "gemini",
+      "panes": 3,
+      "layout": "horizontal",
+      "prompt": "Create a microservice architecture with Go, including API gateway, user service, and order service"
+    },
+    {
+      "delay": 10,
+      "action": "send-prompt",
+      "alias": "gemini_dev_0",
+      "prompt": "Show me the API gateway implementation"
+    },
+    {
+      "delay": 2,
+      "action": "send-prompt",
+      "alias": "gemini_dev_1",
+      "prompt": "Implement authentication middleware"
+    },
+    {
+      "delay": 2,
+      "action": "send-prompt",
+      "alias": "gemini_dev_2",
+      "prompt": "Create database schemas for the services"
+    }
+  ]
+}

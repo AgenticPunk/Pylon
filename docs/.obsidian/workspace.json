@@ -1,0 +1,196 @@
+{
+  "main": {
+    "id": "d8a8f3dbf0e5aef4",
+    "type": "split",
+    "children": [
+      {
+        "id": "cd68620a6cb72b4d",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "c6402b0344ba10de",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "commands.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "commands"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "dccf55a31d234c48",
+    "type": "split",
+    "children": [
+      {
+        "id": "65636763995d3277",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "c8ecfdf2ac66e18a",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "ffb1dbcd37f99dba",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "6618cf371d4546dd",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "83c4990a5000f085",
+    "type": "split",
+    "children": [
+      {
+        "id": "f714cf75e8372909",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "c6c1e898c32956cc",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "architecture.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks for architecture"
+            }
+          },
+          {
+            "id": "7a61e5cc3340f7c3",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "architecture.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links from architecture"
+            }
+          },
+          {
+            "id": "a7f3a3b70a852c17",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "74c981c92f742eda",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "architecture.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline of architecture"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false
+    }
+  },
+  "active": "c6402b0344ba10de",
+  "lastOpenFiles": [
+    "WATCH_FEATURE.md",
+    "claude-code-docs/docs.anthropic.com_en_docs_claude-code_github-actions.md",
+    "claude-code-docs/docs.anthropic.com_en_docs_claude-code_costs.md",
+    "claude-code-docs/docs.anthropic.com_en_docs_claude-code_overview.md",
+    "claude-code-docs/docs.anthropic.com_en_docs_claude-code_data-usage.md",
+    "claude-code-docs/docs.anthropic.com_en_docs_claude-code_common-workflows.md",
+    "claude-code-docs/docs.anthropic.com_en_docs_claude-code_amazon-bedrock.md",
+    "claude-code-docs/docs.anthropic.com_en_docs_claude-code_analytics.md",
+    "claude-code-docs/docs.anthropic.com_en_docs_claude-code_devcontainer.md",
+    "claude-code-docs/docs.anthropic.com_en_docs_claude-code_corporate-proxy.md",
+    "claude-code-docs/docs.anthropic.com_en_docs_claude-code_cli-reference.md",
+    "claude-code-docs/docs.anthropic.com_en_docs_claude-code_hooks-reference.md",
+    "claude-code-docs",
+    "workflows.md",
+    "architecture.md",
+    "commands.md",
+    "database.md",
+    "api-reference.md",
+    "alias-system.md",
+    "README.md",
+    "development.md",
+    "quick-start.md"
+  ]
+}

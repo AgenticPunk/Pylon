@@ -1,0 +1,46 @@
+{
+  "version": "1.0",
+  "action": "create",
+  "window_alias": "mixed_dev_tools",
+  "panes": 3,
+  "layout": "horizontal",
+  "working_dir": "~/projects/ai-project",
+  "agents": [
+    {
+      "pane_alias": "claude_coder",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are an expert full-stack developer. Write clean, efficient, and well-documented code."
+        }
+      }
+    },
+    {
+      "pane_alias": "aider_assistant",
+      "type": "custom",
+      "config": {
+        "command": "aider",
+        "flags": {
+          "--model": "claude-3-opus-20240229",
+          "--no-auto-commits": true,
+          "--yes": true
+        },
+        "environment": {
+          "ANTHROPIC_API_KEY": "$ANTHROPIC_API_KEY"
+        }
+      }
+    },
+    {
+      "pane_alias": "cursor_editor",
+      "type": "custom",
+      "config": {
+        "command": "cursor",
+        "flags": {
+          "--new-window": true
+        }
+      }
+    }
+  ]
+}

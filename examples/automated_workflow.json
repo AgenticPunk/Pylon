@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "action": "create",
+  "window_alias": "automated_dev",
+  "panes": 3,
+  "layout": "horizontal",
+  "working_dir": "~/projects/my-app",
+  "agents": [
+    {
+      "pane_alias": "code_generator",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a code generation expert. Generate clean, well-documented code based on requirements."
+        }
+      }
+    },
+    {
+      "pane_alias": "code_reviewer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a code review expert. Review code for bugs, security issues, and best practices."
+        }
+      }
+    },
+    {
+      "pane_alias": "test_writer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a testing expert. Write comprehensive unit tests with good coverage."
+        }
+      }
+    }
+  ]
+}

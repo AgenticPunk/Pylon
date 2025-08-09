@@ -1,0 +1,357 @@
+"""SQLite database manager for tracking iTerm2 sessions."""
+
+import sqlite3
+import os
+import json
+from datetime import datetime
+from pathlib import Path
+from typing import List, Dict, Optional
+
+class DatabaseManager:
+    """Manages SQLite database for session tracking."""
+    
+    def __init__(self):
+        # Store database in user's home directory
+        self.db_path = Path.home() / '.pylon' / 'sessions.db'
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._init_db()
+    
+    def _init_db(self):
+        """Initialize database tables."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute('''
+                CREATE TABLE IF NOT EXISTS windows (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    window_id TEXT UNIQUE NOT NULL,
+                    alias TEXT UNIQUE NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    status TEXT DEFAULT 'active'
+                )
+            ''')
+            
+            conn.execute('''
+                CREATE TABLE IF NOT EXISTS panes (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    pane_id TEXT UNIQUE NOT NULL,
+                    window_id TEXT NOT NULL,
+                    tab_id TEXT NOT NULL,
+                    alias TEXT UNIQUE NOT NULL,
+                    pane_index INTEGER NOT NULL,
+                    command TEXT,
+                    pwd TEXT,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    status TEXT DEFAULT 'active',
+                    watch_enabled BOOLEAN DEFAULT 0,
+                    last_activity TIMESTAMP,
+                    max_turns INTEGER DEFAULT 0,
+                    current_turn_count INTEGER DEFAULT 0,
+                    max_hours REAL DEFAULT 0,
+                    watch_start_time TIMESTAMP,
+                    FOREIGN KEY (window_id) REFERENCES windows(window_id)
+                )
+            ''')
+            
+            conn.execute('''
+                CREATE INDEX IF NOT EXISTS idx_panes_window_id ON panes(window_id)
+            ''')
+            
+            conn.execute('''
+                CREATE INDEX IF NOT EXISTS idx_panes_alias ON panes(alias)
+            ''')
+            
+            # Add migration for existing databases
+            # Check if watch_enabled column exists
+            cursor = conn.execute("PRAGMA table_info(panes)")
+            columns = [row[1] for row in cursor.fetchall()]
+            
+            if 'watch_enabled' not in columns:
+                conn.execute('ALTER TABLE panes ADD COLUMN watch_enabled BOOLEAN DEFAULT 0')
+            
+            if 'last_activity' not in columns:
+                conn.execute('ALTER TABLE panes ADD COLUMN last_activity TIMESTAMP')
+            
+            if 'max_turns' not in columns:
+                conn.execute('ALTER TABLE panes ADD COLUMN max_turns INTEGER DEFAULT 0')
+            
+            if 'current_turn_count' not in columns:
+                conn.execute('ALTER TABLE panes ADD COLUMN current_turn_count INTEGER DEFAULT 0')
+            
+            if 'max_hours' not in columns:
+                conn.execute('ALTER TABLE panes ADD COLUMN max_hours REAL DEFAULT 0')
+            
+            if 'watch_start_time' not in columns:
+                conn.execute('ALTER TABLE panes ADD COLUMN watch_start_time TIMESTAMP')
+    
+    def get_next_window_number(self) -> int:
+        """Get the next available window number for alias."""
+        with sqlite3.connect(self.db_path) as conn:
+            # Check if there are any active windows
+            active_count = conn.execute(
+                "SELECT COUNT(*) FROM windows WHERE status = 'active'"
+            ).fetchone()[0]
+            
+            if active_count == 0:
+                # No active windows, start from 0
+                return 0
+            else:
+                # Find the smallest available number
+                existing_numbers = conn.execute(
+                    "SELECT CAST(SUBSTR(alias, 7) AS INTEGER) as num FROM windows WHERE alias LIKE 'agent_%' AND status = 'active' ORDER BY num"
+                ).fetchall()
+                
+                # Find first gap or use next number
+                for i, row in enumerate(existing_numbers):
+                    if row[0] != i:
+                        return i
+                
+                return len(existing_numbers)
+    
+    def create_window(self, window_id: str, custom_alias: Optional[str] = None) -> str:
+        """Create a new window record and return its alias."""
+        with sqlite3.connect(self.db_path) as conn:
+            if custom_alias:
+                # Check if custom alias already exists and is active
+                existing = conn.execute(
+                    "SELECT COUNT(*) FROM windows WHERE alias = ? AND status = 'active'",
+                    (custom_alias,)
+                ).fetchone()[0]
+                
+                if existing > 0:
+                    raise ValueError(f"Window alias '{custom_alias}' is already in use")
+                
+                # Check if alias exists but is closed - if so, delete the old record
+                closed_exists = conn.execute(
+                    "SELECT COUNT(*) FROM windows WHERE alias = ? AND status = 'closed'",
+                    (custom_alias,)
+                ).fetchone()[0]
+                
+                if closed_exists > 0:
+                    # First get the window_id of the closed window
+                    old_window_id = conn.execute(
+                        "SELECT window_id FROM windows WHERE alias = ? AND status = 'closed'",
+                        (custom_alias,)
+                    ).fetchone()[0]
+                    
+                    # Delete old panes associated with this window
+                    conn.execute("DELETE FROM panes WHERE window_id = ?", (old_window_id,))
+                    
+                    # Delete the old window record
+                    conn.execute("DELETE FROM windows WHERE alias = ? AND status = 'closed'", (custom_alias,))
+                
+                alias = custom_alias
+            else:
+                window_num = self.get_next_window_number()
+                alias = f"agent_{window_num}"
+                
+                # Check if this auto-generated alias exists but is closed
+                closed_exists = conn.execute(
+                    "SELECT COUNT(*) FROM windows WHERE alias = ? AND status = 'closed'",
+                    (alias,)
+                ).fetchone()[0]
+                
+                if closed_exists > 0:
+                    # First get the window_id of the closed window
+                    old_window_id = conn.execute(
+                        "SELECT window_id FROM windows WHERE alias = ? AND status = 'closed'",
+                        (alias,)
+                    ).fetchone()[0]
+                    
+                    # Delete old panes associated with this window
+                    conn.execute("DELETE FROM panes WHERE window_id = ?", (old_window_id,))
+                    
+                    # Delete the old window record
+                    conn.execute("DELETE FROM windows WHERE alias = ? AND status = 'closed'", (alias,))
+            
+            conn.execute(
+                "INSERT INTO windows (window_id, alias) VALUES (?, ?)",
+                (window_id, alias)
+            )
+        
+        return alias
+    
+    def create_pane(self, pane_info: Dict, window_alias: str, pane_index: int, custom_alias: Optional[str] = None) -> str:
+        """Create a new pane record and return its alias."""
+        with sqlite3.connect(self.db_path) as conn:
+            if custom_alias:
+                # Check if custom alias already exists and is active
+                existing = conn.execute(
+                    "SELECT COUNT(*) FROM panes WHERE alias = ? AND status = 'active'",
+                    (custom_alias,)
+                ).fetchone()[0]
+                
+                if existing > 0:
+                    raise ValueError(f"Pane alias '{custom_alias}' is already in use")
+                
+                # Check if alias exists but is closed - if so, delete the old record
+                closed_exists = conn.execute(
+                    "SELECT COUNT(*) FROM panes WHERE alias = ? AND status = 'closed'",
+                    (custom_alias,)
+                ).fetchone()[0]
+                
+                if closed_exists > 0:
+                    # Delete old closed records with this alias
+                    conn.execute("DELETE FROM panes WHERE alias = ? AND status = 'closed'", (custom_alias,))
+                
+                pane_alias = custom_alias
+            else:
+                pane_alias = f"{window_alias}_{pane_index}"
+            
+            conn.execute(
+                """INSERT INTO panes 
+                   (pane_id, window_id, tab_id, alias, pane_index, command, pwd) 
+                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                (pane_info['pane_id'], pane_info['window_id'], pane_info['tab_id'],
+                 pane_alias, pane_index, pane_info['command'], pane_info['pwd'])
+            )
+        
+        return pane_alias
+    
+    def get_pane_by_alias(self, alias: str) -> Optional[Dict]:
+        """Get pane information by alias."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            result = conn.execute(
+                "SELECT * FROM panes WHERE alias = ? AND status = 'active'",
+                (alias,)
+            ).fetchone()
+            
+            if result:
+                return dict(result)
+            return None
+    
+    def get_window_by_alias(self, alias: str) -> Optional[Dict]:
+        """Get window information by alias."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            result = conn.execute(
+                "SELECT * FROM windows WHERE alias = ? AND status = 'active'",
+                (alias,)
+            ).fetchone()
+            
+            if result:
+                return dict(result)
+            return None
+    
+    def mark_pane_closed(self, alias: str):
+        """Mark a pane as closed."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                "UPDATE panes SET status = 'closed' WHERE alias = ?",
+                (alias,)
+            )
+    
+    def mark_window_closed(self, window_id: str):
+        """Mark a window and all its panes as closed."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                "UPDATE windows SET status = 'closed' WHERE window_id = ?",
+                (window_id,)
+            )
+            conn.execute(
+                "UPDATE panes SET status = 'closed' WHERE window_id = ?",
+                (window_id,)
+            )
+    
+    def get_active_sessions(self) -> List[Dict]:
+        """Get all active sessions."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            windows = conn.execute(
+                "SELECT * FROM windows WHERE status = 'active' ORDER BY created_at DESC"
+            ).fetchall()
+            
+            sessions = []
+            for window in windows:
+                window_dict = dict(window)
+                panes = conn.execute(
+                    "SELECT * FROM panes WHERE window_id = ? AND status = 'active' ORDER BY pane_index",
+                    (window['window_id'],)
+                ).fetchall()
+                window_dict['panes'] = [dict(pane) for pane in panes]
+                sessions.append(window_dict)
+            
+            return sessions
+    
+    def sync_with_iterm(self, active_session_ids: List[str]):
+        """Sync database with actual iTerm2 sessions."""
+        with sqlite3.connect(self.db_path) as conn:
+            # Mark sessions as closed if they're not in the active list
+            placeholders = ','.join('?' * len(active_session_ids))
+            if active_session_ids:
+                conn.execute(
+                    f"UPDATE panes SET status = 'closed' WHERE pane_id NOT IN ({placeholders}) AND status = 'active'",
+                    active_session_ids
+                )
+            else:
+                conn.execute(
+                    "UPDATE panes SET status = 'closed' WHERE status = 'active'"
+                )
+            
+            # Update window status based on pane status
+            conn.execute('''
+                UPDATE windows SET status = 'closed' 
+                WHERE window_id NOT IN (
+                    SELECT DISTINCT window_id FROM panes WHERE status = 'active'
+                ) AND status = 'active'
+            ''')
+    
+    def set_watch_status(self, alias: str, enabled: bool, max_turns: int = 0, max_hours: float = 0) -> bool:
+        """Set watch status for a pane."""
+        with sqlite3.connect(self.db_path) as conn:
+            # Reset turn count and set start time when enabling watch
+            if enabled:
+                result = conn.execute(
+                    """UPDATE panes SET watch_enabled = ?, max_turns = ?, current_turn_count = 0, 
+                       max_hours = ?, watch_start_time = CURRENT_TIMESTAMP 
+                       WHERE alias = ? AND status = 'active'""",
+                    (1 if enabled else 0, max_turns, max_hours, alias)
+                )
+            else:
+                result = conn.execute(
+                    "UPDATE panes SET watch_enabled = ? WHERE alias = ? AND status = 'active'",
+                    (0, alias)
+                )
+            return result.rowcount > 0
+    
+    def update_last_activity(self, alias: str):
+        """Update last activity timestamp for a pane."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                "UPDATE panes SET last_activity = CURRENT_TIMESTAMP WHERE alias = ? AND status = 'active'",
+                (alias,)
+            )
+    
+    def get_watched_panes(self) -> List[Dict]:
+        """Get all panes with watch enabled."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            results = conn.execute(
+                "SELECT * FROM panes WHERE watch_enabled = 1 AND status = 'active'"
+            ).fetchall()
+            return [dict(row) for row in results]
+    
+    def get_watch_info(self, alias: str) -> Optional[Dict]:
+        """Get watch information for a pane."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            result = conn.execute(
+                """SELECT watch_enabled, max_turns, current_turn_count, max_hours, watch_start_time 
+                   FROM panes WHERE alias = ? AND status = 'active'""",
+                (alias,)
+            ).fetchone()
+            if result:
+                return dict(result)
+            return None
+    
+    def increment_turn_count(self, alias: str) -> int:
+        """Increment turn count for a pane and return the new count."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                "UPDATE panes SET current_turn_count = current_turn_count + 1 WHERE alias = ? AND status = 'active'",
+                (alias,)
+            )
+            result = conn.execute(
+                "SELECT current_turn_count FROM panes WHERE alias = ? AND status = 'active'",
+                (alias,)
+            ).fetchone()
+            return result[0] if result else 0

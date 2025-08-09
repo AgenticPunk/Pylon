@@ -1,0 +1,28 @@
+{
+  "workflow": [
+    {
+      "action": "create",
+      "window_alias": "multi_process",
+      "panes": 3,
+      "layout": "horizontal"
+    },
+    {
+      "delay": 2,
+      "action": "send-prompt",
+      "alias": "multi_process",
+      "prompt": "# Starting long-running process in all panes\nfor i in range(1000): print(f'Running: {i}'); import time; time.sleep(0.5)"
+    },
+    {
+      "delay": 5,
+      "action": "stop",
+      "alias": "multi_process",
+      "all": true
+    },
+    {
+      "delay": 1,
+      "action": "send-prompt",
+      "alias": "multi_process",
+      "prompt": "print('All processes stopped!')"
+    }
+  ]
+}

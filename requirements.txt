@@ -1,0 +1,4 @@
+click>=8.0.0
+iterm2>=2.7
+websockets>=10.0
+protobuf>=3.20.0

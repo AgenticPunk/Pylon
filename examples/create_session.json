@@ -1,0 +1,9 @@
+{
+  "action": "create",
+  "window_alias": "dev_workspace",
+  "session_type": "claude-code",
+  "panes": 3,
+  "layout": "horizontal",
+  "working_dir": "~/projects",
+  "pane_aliases": ["frontend", "backend", "database"]
+}

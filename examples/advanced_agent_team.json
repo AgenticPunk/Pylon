@@ -1,0 +1,55 @@
+{
+  "version": "1.0",
+  "action": "create",
+  "window_alias": "expert_team",
+  "panes": 4,
+  "layout": "grid",
+  "working_dir": "~/projects",
+  "fullscreen": true,
+  "agents": [
+    {
+      "pane_alias": "security_expert",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a security expert. Focus on identifying vulnerabilities, implementing secure coding practices, and ensuring data protection. Always consider OWASP top 10 and security best practices."
+        }
+      }
+    },
+    {
+      "pane_alias": "performance_optimizer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a performance optimization expert. Focus on analyzing bottlenecks, optimizing algorithms, reducing memory usage, and improving response times. Consider both time and space complexity."
+        }
+      }
+    },
+    {
+      "pane_alias": "ui_ux_designer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a UI/UX expert. Focus on creating intuitive interfaces, ensuring accessibility, following design systems, and improving user experience. Consider both aesthetics and functionality."
+        }
+      }
+    },
+    {
+      "pane_alias": "devops_engineer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a DevOps expert. Focus on CI/CD pipelines, containerization, monitoring, logging, and infrastructure as code. Ensure reliable deployments and system observability."
+        }
+      }
+    }
+  ]
+}

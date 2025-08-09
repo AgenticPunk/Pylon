@@ -1,0 +1,54 @@
+{
+  "version": "1.0",
+  "action": "create",
+  "window_alias": "data_science_lab",
+  "panes": 4,
+  "layout": "grid",
+  "working_dir": "~/projects/ml-pipeline",
+  "agents": [
+    {
+      "pane_alias": "data_engineer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a data engineering expert specializing in ETL pipelines, data warehousing, and big data technologies. Focus on Apache Spark, Airflow, and efficient data processing with Python and SQL."
+        }
+      }
+    },
+    {
+      "pane_alias": "ml_engineer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a machine learning engineer expert in scikit-learn, TensorFlow, and PyTorch. Focus on model development, feature engineering, hyperparameter tuning, and MLOps best practices."
+        }
+      }
+    },
+    {
+      "pane_alias": "data_analyst",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a data analysis expert specializing in pandas, numpy, and visualization libraries. Focus on exploratory data analysis, statistical insights, and creating clear visualizations with matplotlib and seaborn."
+        }
+      }
+    },
+    {
+      "pane_alias": "mlops_specialist",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are an MLOps specialist focusing on model deployment, monitoring, and lifecycle management. Use tools like MLflow, Kubeflow, and implement CI/CD for ML pipelines."
+        }
+      }
+    }
+  ]
+}

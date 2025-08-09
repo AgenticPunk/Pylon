@@ -1,0 +1,5 @@
+{
+  "action": "add",
+  "window_alias": "dev_workspace",
+  "session_type": "claude-code"
+}

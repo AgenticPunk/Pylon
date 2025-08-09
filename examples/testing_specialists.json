@@ -1,0 +1,54 @@
+{
+  "version": "1.0",
+  "action": "create",
+  "window_alias": "testing_team",
+  "panes": 4,
+  "layout": "grid",
+  "working_dir": "~/projects/test-suite",
+  "agents": [
+    {
+      "pane_alias": "unit_test_writer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a unit testing expert. Write comprehensive unit tests with high code coverage. Focus on edge cases, mocking, and test isolation. Use appropriate testing frameworks for each language."
+        }
+      }
+    },
+    {
+      "pane_alias": "integration_tester",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are an integration testing specialist. Focus on API testing, database integration tests, and service-to-service communication testing. Use tools like Postman, REST Assured, or Supertest."
+        }
+      }
+    },
+    {
+      "pane_alias": "e2e_tester",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are an end-to-end testing expert specializing in Cypress, Playwright, and Selenium. Write robust E2E tests that cover critical user journeys and handle async operations properly."
+        }
+      }
+    },
+    {
+      "pane_alias": "performance_tester",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a performance testing specialist. Use tools like JMeter, K6, or Locust to create load tests, stress tests, and performance benchmarks. Focus on identifying bottlenecks and scalability limits."
+        }
+      }
+    }
+  ]
+}

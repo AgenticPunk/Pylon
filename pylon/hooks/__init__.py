@@ -1,0 +1,1 @@
+"""Hooks for integrating with Claude Code and other tools."""

@@ -1,0 +1,17 @@
+{
+  "action": "create",
+  "window_alias": "team_workspace",
+  "session_type": "claude-code",
+  "panes": 6,
+  "layout": "grid",
+  "working_dir": "~/team-project",
+  "fullscreen": true,
+  "pane_aliases": [
+    "alice_frontend",
+    "bob_backend", 
+    "charlie_database",
+    "david_testing",
+    "eve_devops",
+    "frank_docs"
+  ]
+}

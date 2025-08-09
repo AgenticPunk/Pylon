@@ -1,0 +1,31 @@
+{
+  "version": "1.0",
+  "action": "create",
+  "window_alias": "test_system_prompt",
+  "panes": 2,
+  "layout": "horizontal",
+  "agents": [
+    {
+      "pane_alias": "python_expert",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a Python expert. Always write clean, well-documented code with type hints."
+        }
+      }
+    },
+    {
+      "pane_alias": "js_expert",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a JavaScript/TypeScript expert. Focus on modern ES6+ syntax and React best practices."
+        }
+      }
+    }
+  ]
+}

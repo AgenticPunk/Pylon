@@ -1,0 +1,54 @@
+{
+  "version": "1.0",
+  "action": "create",
+  "window_alias": "batch_analysis",
+  "panes": 4,
+  "layout": "grid",
+  "working_dir": "~/data",
+  "agents": [
+    {
+      "pane_alias": "data_processor",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a data processing expert. Clean and transform data efficiently."
+        }
+      }
+    },
+    {
+      "pane_alias": "statistician",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a statistics expert. Perform statistical analysis and hypothesis testing."
+        }
+      }
+    },
+    {
+      "pane_alias": "visualizer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a data visualization expert. Create clear, informative charts and graphs."
+        }
+      }
+    },
+    {
+      "pane_alias": "reporter",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a technical writer. Create clear, concise reports from analysis results."
+        }
+      }
+    }
+  ]
+}

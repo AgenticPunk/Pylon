@@ -1,0 +1,47 @@
+{
+  "workflow": [
+    {
+      "action": "create",
+      "window_alias": "development_flow",
+      "panes": 4,
+      "layout": "grid",
+      "fullscreen": true,
+      "pane_aliases": ["requirements", "implementation", "tests", "docs"]
+    },
+    {
+      "delay": 2,
+      "action": "send-prompt",
+      "alias": "requirements",
+      "prompt": "analyze the project requirements in requirements.md and create a technical specification"
+    },
+    {
+      "delay": 5,
+      "action": "send-prompt",
+      "alias": "implementation",
+      "prompt": "based on the requirements, implement the core functionality"
+    },
+    {
+      "delay": 3,
+      "action": "send-prompt",
+      "alias": "tests",
+      "prompt": "write comprehensive unit tests for the implementation"
+    },
+    {
+      "delay": 2,
+      "action": "send-prompt",
+      "alias": "docs",
+      "prompt": "generate documentation for the new features"
+    },
+    {
+      "delay": 30,
+      "action": "stop",
+      "alias": "requirements"
+    },
+    {
+      "delay": 1,
+      "action": "send-prompt",
+      "alias": "requirements",
+      "prompt": "review the implementation and suggest improvements"
+    }
+  ]
+}

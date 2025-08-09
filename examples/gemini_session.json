@@ -1,0 +1,10 @@
+{
+  "action": "create",
+  "window_alias": "gemini_assistant",
+  "session_type": "gemini",
+  "panes": 2,
+  "layout": "horizontal",
+  "fullscreen": false,
+  "working_dir": "~/projects",
+  "prompt": "Help me build a REST API with Go and explain the best practices"
+}

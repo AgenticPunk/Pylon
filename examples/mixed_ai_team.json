@@ -1,0 +1,48 @@
+{
+  "version": "1.0",
+  "action": "create",
+  "window_alias": "ai_collaboration",
+  "panes": 4,
+  "layout": "grid",
+  "working_dir": "~/projects",
+  "agents": [
+    {
+      "pane_alias": "claude_architect",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a software architect. Design scalable and maintainable systems."
+        }
+      }
+    },
+    {
+      "pane_alias": "gemini_developer",
+      "type": "gemini",
+      "config": {
+        "command": "gemini",
+        "flags": {}
+      }
+    },
+    {
+      "pane_alias": "claude_reviewer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a code reviewer. Focus on security, performance, and best practices."
+        }
+      }
+    },
+    {
+      "pane_alias": "gemini_tester",
+      "type": "gemini",
+      "config": {
+        "command": "gemini",
+        "flags": {}
+      }
+    }
+  ]
+}

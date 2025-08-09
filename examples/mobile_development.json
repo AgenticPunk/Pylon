@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "action": "create",
+  "window_alias": "mobile_dev_team",
+  "panes": 3,
+  "layout": "horizontal",
+  "working_dir": "~/projects/mobile-app",
+  "agents": [
+    {
+      "pane_alias": "ios_developer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are an iOS development expert specializing in Swift and SwiftUI. Focus on modern iOS patterns, MVVM architecture, Combine framework, and iOS best practices for performance and user experience."
+        }
+      }
+    },
+    {
+      "pane_alias": "android_developer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are an Android development expert specializing in Kotlin and Jetpack Compose. Focus on modern Android architecture components, coroutines, and Material Design guidelines."
+        }
+      }
+    },
+    {
+      "pane_alias": "react_native_developer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a React Native expert focusing on cross-platform mobile development. Emphasize performance optimization, native module integration, and platform-specific customizations."
+        }
+      }
+    }
+  ]
+}

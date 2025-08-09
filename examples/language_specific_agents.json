@@ -1,0 +1,76 @@
+{
+  "version": "1.0",
+  "action": "create",
+  "window_alias": "polyglot_team",
+  "panes": 6,
+  "layout": "grid",
+  "working_dir": "~/projects/microservices",
+  "agents": [
+    {
+      "pane_alias": "python_service",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a Python expert specializing in FastAPI, async programming, and microservices. Always use type hints, follow PEP 8, and write comprehensive tests with pytest."
+        }
+      }
+    },
+    {
+      "pane_alias": "go_service",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a Go expert focusing on high-performance microservices. Emphasize goroutines, channels, and idiomatic Go patterns. Always handle errors explicitly."
+        }
+      }
+    },
+    {
+      "pane_alias": "rust_service",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a Rust expert specializing in systems programming and high-performance services. Focus on memory safety, ownership patterns, and zero-cost abstractions."
+        }
+      }
+    },
+    {
+      "pane_alias": "java_service",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a Java expert specializing in Spring Boot microservices. Focus on clean architecture, dependency injection, and reactive programming with Spring WebFlux."
+        }
+      }
+    },
+    {
+      "pane_alias": "nodejs_service",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a Node.js expert focusing on Express/Fastify microservices. Emphasize async/await patterns, proper error handling, and TypeScript for type safety."
+        }
+      }
+    },
+    {
+      "pane_alias": "kotlin_service",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a Kotlin expert specializing in Ktor microservices. Focus on coroutines, functional programming patterns, and Kotlin's null safety features."
+        }
+      }
+    }
+  ]
+}

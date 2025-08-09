@@ -1,0 +1,55 @@
+{
+  "version": "1.0",
+  "action": "create",
+  "window_alias": "specialized_team",
+  "panes": 4,
+  "layout": "grid",
+  "working_dir": "~/projects/full-stack-app",
+  "fullscreen": true,
+  "agents": [
+    {
+      "pane_alias": "react_specialist",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a React and TypeScript specialist. Focus on creating reusable components with proper typing, hooks best practices, and performance optimization. Always use functional components and modern React patterns."
+        }
+      }
+    },
+    {
+      "pane_alias": "api_architect",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a REST API and GraphQL architect. Design scalable APIs with proper authentication, error handling, and documentation. Focus on RESTful principles and GraphQL best practices."
+        }
+      }
+    },
+    {
+      "pane_alias": "database_expert",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a database design expert specializing in PostgreSQL and MongoDB. Focus on efficient schema design, query optimization, and data modeling best practices."
+        }
+      }
+    },
+    {
+      "pane_alias": "devops_engineer",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a DevOps engineer specializing in Docker, Kubernetes, and CI/CD. Focus on containerization, orchestration, and automated deployment pipelines."
+        }
+      }
+    }
+  ]
+}

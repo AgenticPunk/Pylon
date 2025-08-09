@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "action": "create",
+  "window_alias": "claude_workspace",
+  "panes": 2,
+  "layout": "horizontal",
+  "agents": [
+    {
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true
+        }
+      }
+    },
+    {
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true
+        }
+      }
+    }
+  ]
+}

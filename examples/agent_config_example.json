@@ -1,0 +1,47 @@
+{
+  "version": "1.0",
+  "action": "create",
+  "window_alias": "ai_team",
+  "panes": 3,
+  "layout": "horizontal",
+  "working_dir": "~/projects/ai-app",
+  "fullscreen": false,
+  "agents": [
+    {
+      "pane_alias": "frontend_agent",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a frontend development expert specializing in React and TypeScript. Focus on creating clean, reusable components with proper typing."
+        }
+      }
+    },
+    {
+      "pane_alias": "backend_agent",
+      "type": "claude",
+      "config": {
+        "command": "claude",
+        "flags": {
+          "--dangerously-skip-permissions": true,
+          "--system-prompt": "You are a backend development expert specializing in Python and FastAPI. Focus on creating efficient, scalable APIs with proper error handling."
+        }
+      }
+    },
+    {
+      "pane_alias": "devops_agent",
+      "type": "custom",
+      "config": {
+        "command": "aider",
+        "flags": {
+          "--model": "claude-3-opus-20240229",
+          "--no-auto-commits": true
+        },
+        "environment": {
+          "ANTHROPIC_API_KEY": "$ANTHROPIC_API_KEY"
+        }
+      }
+    }
+  ]
+}
