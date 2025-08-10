@@ -458,8 +458,19 @@ Pylon stores data in multiple locations:
 
 ## Documentation
 
+### Core Concepts
 - [Agentic Loop Architecture](AGENTIC_LOOP.md) - Detailed explanation of the multi-agent system's architecture and workflow
 - [Orchestrator Leadership](ORCHESTRATOR_LEADERSHIP.md) - Guide to the orchestrator's role and responsibilities
+
+### Memory and Project Management
+- [Memory and Project Management System](docs/MEMORY_AND_PROJECT_MANAGEMENT.md) - Comprehensive guide to Pylon's two-layer memory system
+- [Quick Reference Guide](docs/QUICK_REFERENCE.md) - Essential commands and workflows for orchestrators and specialists
+
+### Key Features
+- **Team Roster System** - Automatic tracking of agents and their responsibilities in `.pylon/TEAM_ROSTER.md`
+- **Task Board System** - Dynamic task management similar to TAPD/Linear in `.pylon/tasks/`
+- **Two-Layer Memory** - Pylon files for operational tracking + CLAUDE.md for shared long-term memory
+- **Dependency Management** - Sequential agent spawning based on task dependencies
 
 ## Development
 
