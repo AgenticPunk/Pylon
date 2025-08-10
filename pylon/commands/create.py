@@ -10,6 +10,7 @@ from pylon.utils.db_manager import DatabaseManager
 from pylon.utils.sync import sync_before_command
 from pylon.utils.session_builder import SessionBuilder
 from pylon.utils.communication_history import communication_history
+from pylon.utils.team_roster import TeamRoster
 
 async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, auto_continue=False, auto_continue_max_turns=0, auto_continue_max_hours=0, infinite_loop=False):
     """Main async function to create session."""
@@ -78,6 +79,25 @@ async def create_session(connection, session_type, panes, layout, command, fulls
                 'infinite_loop': infinite_loop if i == 0 else False  # Only orchestrator gets infinite flag
             }
         )
+        
+        # Update team roster
+        roster = TeamRoster(working_dir=Path(working_dir) if working_dir else None)
+        roster.set_workspace(window_alias)
+        
+        if i == 0:
+            # First pane is the orchestrator
+            roster.add_orchestrator(
+                name=pane_alias,
+                role=f"Orchestrator - Team Leader for {window_alias}"
+            )
+        else:
+            # Other panes are specialists
+            roster.add_agent(
+                name=pane_alias,
+                role=f"Specialist {i}",
+                responsibilities=[f"Assigned tasks from {window_alias}_0"],
+                team="Initial Team"
+            )
         
         # Enable auto-continue if requested for Claude Code sessions
         if auto_continue and session_type == 'claude-code':

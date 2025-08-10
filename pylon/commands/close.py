@@ -8,6 +8,8 @@ from pylon.utils.iterm_manager import ITermManager
 from pylon.utils.db_manager import DatabaseManager
 from pylon.utils.sync import sync_before_command
 from pylon.utils.communication_history import communication_history
+from pylon.utils.team_roster import TeamRoster
+from pathlib import Path
 
 async def close_by_alias(connection, alias):
     """Async function to close a pane or window by alias."""
@@ -43,6 +45,13 @@ async def close_by_alias(connection, alias):
             metadata={'closed_by': 'user'}
         )
         
+        # Update team roster for single pane
+        try:
+            roster = TeamRoster()
+            roster.close_agent(alias, reason="Closed by user")
+        except:
+            pass  # Roster might not exist
+        
         return {"type": "pane", "alias": alias, **result}
     
     # Then check if it's a window alias
@@ -72,6 +81,13 @@ async def close_by_alias(connection, alias):
                     workspace=alias,
                     metadata={'closed_by': 'user', 'part_of_window_close': True}
                 )
+                
+                # Update team roster
+                try:
+                    roster = TeamRoster()
+                    roster.close_agent(pane['alias'], reason="Window closed by user")
+                except:
+                    pass  # Roster might not exist
             except:
                 pass  # Pane might already be closed
         

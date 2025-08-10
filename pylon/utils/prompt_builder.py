@@ -125,6 +125,7 @@ class PromptBuilder:
         # Add remaining components
         remaining_components = [
             'project_tracking',
+            'memory_check',
             'review_cycle',
             'infinite_loop_mode',
             'message_queue',
@@ -297,13 +298,15 @@ pylon close {workspace_name}_1
         """Build the immediate actions section."""
         return """## YOUR IMMEDIATE ACTIONS
 
-1. **ASSESS the requirement** - Is it MAJOR or MINOR?
-2. **WRITE specification** to `.pylon/SPECIFICATION.md` (new section for major requirements)
-3. **CREATE your team** with `pylon add` commands (based on dependencies)
-4. **MONITOR progress** with `pylon list`
-5. **COORDINATE** via `pylon send-prompt`
-6. **TRACK** in `.pylon/PYLON.md`
-7. **REPEAT** for each new major requirement"""
+1. **CHECK MEMORY** - `cat .pylon/TEAM_ROSTER.md` (see who's on your team)
+2. **ASSESS the requirement** - Is it MAJOR or MINOR?
+3. **WRITE specification** to `.pylon/SPECIFICATION.md` (new section for major requirements)
+4. **CREATE tasks** in `.pylon/tasks/` for tracking
+5. **CREATE your team** with `pylon add` commands (based on dependencies)
+6. **MONITOR progress** with `pylon list` and task board
+7. **COORDINATE** via `pylon send-prompt`
+8. **UPDATE** roster and task board as work progresses
+9. **REPEAT** memory checks frequently"""
     
     def _build_orchestrator_final_reminder(self, cli_type: str) -> str:
         """Build the orchestrator final reminder."""

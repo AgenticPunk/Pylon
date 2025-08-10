@@ -9,6 +9,7 @@ from pylon.utils.db_manager import DatabaseManager
 from pylon.utils.sync import sync_before_command
 from pylon.utils.session_builder import SessionBuilder
 from pylon.utils.communication_history import communication_history
+from pylon.utils.team_roster import TeamRoster
 
 async def add_pane_to_window(connection, window_alias, session_type, command, initial_prompt=None, watch=False):
     """Add a pane to an existing window."""
@@ -150,6 +151,41 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
             'watch_enabled': watch if session_type == 'claude-code' else False,
             'initial_prompt': initial_prompt[:100] if initial_prompt else None  # First 100 chars
         }
+    )
+    
+    # Update team roster
+    roster = TeamRoster(working_dir=Path(pane_info['pwd']))
+    
+    # Extract role and responsibilities from initial prompt if provided
+    role = f"Specialist {next_index}"
+    responsibilities = []
+    if initial_prompt:
+        # Try to extract meaningful role from prompt
+        prompt_lower = initial_prompt.lower()
+        if 'backend' in prompt_lower:
+            role = "Backend Developer"
+        elif 'frontend' in prompt_lower:
+            role = "Frontend Developer"
+        elif 'database' in prompt_lower:
+            role = "Database Specialist"
+        elif 'test' in prompt_lower:
+            role = "Test Engineer"
+        elif 'refactor' in prompt_lower:
+            role = "Refactoring Specialist"
+        elif 'debug' in prompt_lower or 'bug' in prompt_lower:
+            role = "Debugging Specialist"
+        elif 'review' in prompt_lower:
+            role = "Code Reviewer"
+        
+        # Extract first sentence as main responsibility
+        first_sentence = initial_prompt.split('.')[0] if '.' in initial_prompt else initial_prompt[:100]
+        responsibilities = [first_sentence]
+    
+    roster.add_agent(
+        name=pane_alias,
+        role=role,
+        responsibilities=responsibilities,
+        team=window_alias  # Use workspace as team name
     )
     
     # Enable watch if requested
