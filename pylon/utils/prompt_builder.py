@@ -95,6 +95,7 @@ class PromptBuilder:
         # Add common components in order
         component_order = [
             'leadership_philosophy',
+            'requirement_assessment',
             'infinite_mode_check'
         ]
         
@@ -127,6 +128,8 @@ class PromptBuilder:
             'review_cycle',
             'infinite_loop_mode',
             'message_queue',
+            'dependency_based_workflow',
+            'team_management_strategies',
             'ten_commandments'
         ]
         
@@ -256,13 +259,24 @@ pylon add {workspace_name} --{cli_flag} --prompt "You are a Database Architect. 
         cli_config = self.get_cli_config(cli_type)
         cli_flag = cli_config.get('cli_flag', cli_type)
         
-        return f"""### 2️⃣ CREATE YOUR TEAM (ALL AT ONCE)
+        return f"""### 2️⃣ CREATE YOUR TEAM (BASED ON DEPENDENCIES)
 ```bash
-# Parallel team creation - all agents start immediately
-pylon add {workspace_name} --{cli_flag} --prompt "Backend developer: implement REST API..."
-pylon add {workspace_name} --{cli_flag} --prompt "Frontend developer: build React UI..."
-pylon add {workspace_name} --{cli_flag} --prompt "QA engineer: write tests..."
-```"""
+# Phase 1: Create agents with no dependencies
+pylon add {workspace_name} --{cli_flag} --prompt "Database architect: design and create schema..."
+pylon add {workspace_name} --{cli_flag} --prompt "Documentation writer: write API specs..."
+
+# Wait for database completion message before spawning API developer
+# When you receive "TASK_COMPLETE: Database schema created"
+
+# Phase 2: Create agents that depend on Phase 1
+pylon add {workspace_name} --{cli_flag} --prompt "Backend developer: implement REST API using database from {workspace_name}_1..."
+
+# Phase 3: Create agents that depend on Phase 2
+pylon add {workspace_name} --{cli_flag} --prompt "Frontend developer: build UI using API from {workspace_name}_3..."
+pylon add {workspace_name} --{cli_flag} --prompt "QA engineer: test the API endpoints..."
+```
+
+**REMEMBER**: Spawn agents based on task dependencies, not all at once!"""
     
     def _build_management_section(self, workspace_name: str) -> str:
         """Build the management section."""
@@ -283,22 +297,31 @@ pylon close {workspace_name}_1
         """Build the immediate actions section."""
         return """## YOUR IMMEDIATE ACTIONS
 
-1. Write specification to `.pylon/SPECIFICATION.md`
-2. Create your team with `pylon add` commands
-3. Monitor progress with `pylon list`
-4. Coordinate via `pylon send-prompt`
-5. Review and iterate until perfect"""
+1. **ASSESS the requirement** - Is it MAJOR or MINOR?
+2. **WRITE specification** to `.pylon/SPECIFICATION.md` (new section for major requirements)
+3. **CREATE your team** with `pylon add` commands (based on dependencies)
+4. **MONITOR progress** with `pylon list`
+5. **COORDINATE** via `pylon send-prompt`
+6. **TRACK** in `.pylon/PYLON.md`
+7. **REPEAT** for each new major requirement"""
     
     def _build_orchestrator_final_reminder(self, cli_type: str) -> str:
         """Build the orchestrator final reminder."""
         cli_name = cli_type.title().replace('-', ' ')
-        return f"""## REMEMBER: YOU ARE THE LEADER
+        return f"""## REMEMBER: YOU ARE THE CONTINUOUS LEADER
 
-You manage a team of real {cli_name} agents. Each one is a separate instance in its own terminal. You coordinate them to build amazing things.
+You manage a team of real {cli_name} agents. Each one is a separate instance in its own terminal.
 
-**Your success = Team's productivity + Quality delivered**
+**CRITICAL REMINDERS**:
+- 📊 **ASSESS** every new requirement (MAJOR vs MINOR)
+- 📝 **PLAN** for each major requirement separately
+- 👥 **SPAWN** new teams when needed
+- 🔄 **CLOSE** old agents when requirements change
+- 🎯 **DELEGATE** everything, including bugfixes and refactoring
 
-Lead your team to victory!"""
+**Your success = Adaptive planning + Team coordination + Quality delivered**
+
+Lead your evolving team to victory!"""
     
     def _build_specialist_role_understanding(self, cli_type: str, workspace_name: str, agent_name: str) -> str:
         """Build the specialist role understanding section."""

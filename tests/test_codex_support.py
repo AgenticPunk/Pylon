@@ -13,10 +13,20 @@ def run_command(cmd):
     if result.returncode != 0:
         print(f"Error: {result.stderr}")
         return None
-    try:
-        return json.loads(result.stdout)
-    except json.JSONDecodeError:
-        return result.stdout
+    
+    # Try to parse as JSON - pylon outputs multiple JSON lines
+    lines = result.stdout.strip().split('\n')
+    for line in reversed(lines):  # Start from the last line
+        if line.strip():
+            try:
+                parsed = json.loads(line)
+                if isinstance(parsed, dict) and 'status' in parsed:
+                    return parsed
+            except json.JSONDecodeError:
+                continue
+    
+    # If no valid JSON found, return stdout
+    return result.stdout
 
 def test_codex_create():
     """Test creating a Codex session."""
@@ -24,11 +34,13 @@ def test_codex_create():
     
     # Create a Codex session
     result = run_command("pylon create test_codex --codex")
-    if result and result.get('status') == 'success':
+    if result and isinstance(result, dict) and result.get('status') == 'success':
         print(f"✅ Created Codex session: {result.get('codename')}")
         return result.get('codename')
     else:
         print("❌ Failed to create Codex session")
+        if isinstance(result, str):
+            print(f"   Output: {result}")
         return None
 
 def test_codex_add(window_alias):
@@ -36,7 +48,7 @@ def test_codex_add(window_alias):
     print(f"\n=== Testing Codex add to {window_alias} ===")
     
     result = run_command(f"pylon add {window_alias} --codex")
-    if result and result.get('status') == 'success':
+    if result and isinstance(result, dict) and result.get('status') == 'success':
         print(f"✅ Added Codex pane to {window_alias}")
         return True
     else:
@@ -48,7 +60,7 @@ def test_codex_with_prompt():
     print("\n=== Testing Codex with prompt ===")
     
     result = run_command('pylon create test_codex_prompt --codex --prompt "You are a Python expert. Help me build a web scraper."')
-    if result and result.get('status') == 'success':
+    if result and isinstance(result, dict) and result.get('status') == 'success':
         print(f"✅ Created Codex session with prompt: {result.get('codename')}")
         return result.get('codename')
     else:
@@ -60,7 +72,7 @@ def test_codex_multi_pane():
     print("\n=== Testing Codex multi-pane ===")
     
     result = run_command("pylon create test_codex_multi --codex --panes 3")
-    if result and result.get('status') == 'success':
+    if result and isinstance(result, dict) and result.get('status') == 'success':
         print(f"✅ Created Codex session with 3 panes: {result.get('codename')}")
         panes = result.get('data', {}).get('panes', [])
         print(f"   Panes created: {len(panes)}")
@@ -75,7 +87,7 @@ def test_list_sessions():
     """List all active sessions."""
     print("\n=== Listing all sessions ===")
     result = run_command("pylon list")
-    if result and result.get('status') == 'success':
+    if result and isinstance(result, dict) and result.get('status') == 'success':
         sessions = result.get('sessions', [])
         print(f"Active sessions: {len(sessions)}")
         for session in sessions:
@@ -89,7 +101,7 @@ def cleanup_sessions(*aliases):
     for alias in aliases:
         if alias:
             result = run_command(f"pylon close {alias}")
-            if result and result.get('status') == 'success':
+            if result and isinstance(result, dict) and result.get('status') == 'success':
                 print(f"✅ Closed {alias}")
             else:
                 print(f"❌ Failed to close {alias}")
