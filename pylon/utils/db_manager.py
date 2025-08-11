@@ -62,6 +62,8 @@ class DatabaseManager:
                     current_turn_count INTEGER DEFAULT 0,
                     max_hours REAL DEFAULT 0,
                     watch_start_time TIMESTAMP,
+                    agent_id TEXT,
+                    agent_directory TEXT,
                     FOREIGN KEY (window_id) REFERENCES windows(window_id)
                 )
             ''')
@@ -96,6 +98,12 @@ class DatabaseManager:
             
             if 'auto_continue_start_time' not in columns:
                 conn.execute('ALTER TABLE panes ADD COLUMN auto_continue_start_time TIMESTAMP')
+            
+            if 'agent_id' not in columns:
+                conn.execute('ALTER TABLE panes ADD COLUMN agent_id TEXT')
+            
+            if 'agent_directory' not in columns:
+                conn.execute('ALTER TABLE panes ADD COLUMN agent_directory TEXT')
     
     def get_next_window_number(self) -> int:
         """Get the next available window number for alias."""
@@ -318,7 +326,9 @@ class DatabaseManager:
             ).fetchall()
             return [dict(row) for row in results]
     
-    def create_pane(self, pane_info: Dict, window_alias: str, pane_index: int, custom_alias: Optional[str] = None) -> str:
+    def create_pane(self, pane_info: Dict, window_alias: str, pane_index: int, 
+                    custom_alias: Optional[str] = None, agent_id: Optional[str] = None,
+                    agent_directory: Optional[str] = None) -> str:
         """Create a new pane record and return its alias."""
         with sqlite3.connect(self.db_path) as conn:
             if custom_alias:
@@ -347,10 +357,11 @@ class DatabaseManager:
             
             conn.execute(
                 """INSERT INTO panes 
-                   (pane_id, window_id, tab_id, alias, pane_index, command, pwd) 
-                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                   (pane_id, window_id, tab_id, alias, pane_index, command, pwd, agent_id, agent_directory) 
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (pane_info['pane_id'], pane_info['window_id'], pane_info['tab_id'],
-                 pane_alias, pane_index, pane_info['command'], pane_info['pwd'])
+                 pane_alias, pane_index, pane_info['command'], pane_info['pwd'],
+                 agent_id, agent_directory)
             )
         
         return pane_alias

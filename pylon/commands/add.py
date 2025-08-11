@@ -10,6 +10,7 @@ from pylon.utils.sync import sync_before_command
 from pylon.utils.session_builder import SessionBuilder
 from pylon.utils.communication_history import communication_history
 from pylon.utils.team_roster import TeamRoster
+from pylon.utils.agent_directory import AgentDirectoryManager
 
 async def add_pane_to_window(connection, window_alias, session_type, command, initial_prompt=None, watch=False):
     """Add a pane to an existing window."""
@@ -126,6 +127,7 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
     next_index = max_index + 1
     
     # Create pane info
+    import os
     pane_info = {
         'pane_id': new_session.session_id,
         'window_id': window_info['window_id'],
@@ -134,9 +136,45 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
         'pwd': window_pwd or os.getcwd()
     }
     
-    # Add to database
-    import os
-    pane_alias = db.create_pane(pane_info, window_alias, next_index)
+    # Get workspace ID from window info
+    workspace_id = db.get_workspace_id(window_alias)
+    if not workspace_id:
+        import time
+        workspace_id = str(int(time.time()))[:8]
+    
+    # Generate agent ID and create directory
+    agent_name = f"{window_alias}_{next_index}"
+    agent_id = f"{agent_name}_{workspace_id}"
+    
+    # Initialize agent directory manager
+    agent_dir_manager = AgentDirectoryManager(window_pwd or os.getcwd())
+    
+    # Create agent private directory
+    role = "specialist"  # All added agents are specialists
+    agent_metadata = {
+        'workspace': window_alias,
+        'workspace_id': workspace_id,
+        'pane_index': next_index,
+        'session_type': session_type,
+        'command': command,
+        'watch_enabled': watch
+    }
+    
+    agent_dir_path = agent_dir_manager.create_agent_directory(
+        agent_id=agent_id,
+        agent_name=agent_name,
+        role=role,
+        metadata=agent_metadata
+    )
+    
+    # Add to database with agent info
+    pane_alias = db.create_pane(
+        pane_info, 
+        window_alias, 
+        next_index,
+        agent_id=agent_id,
+        agent_directory=str(agent_dir_path)
+    )
     
     # Record agent creation in history
     communication_history.record_agent_lifecycle(

@@ -178,11 +178,12 @@ class PromptBuilder:
             workspace_id = str(uuid.uuid4())[:8]
             
         # Prepare context for formatting
+        agent_id = f"{agent_name}_{workspace_id}"
         context = {
             'workspace_name': workspace_name,
             'workspace_id': workspace_id,
             'agent_name': agent_name,
-            'agent_id': f"{agent_name}_{workspace_id}",
+            'agent_id': agent_id,
             'cli_display_name': cli_config.get('display_name', cli_type)
         }
         
@@ -219,6 +220,9 @@ class PromptBuilder:
         
         # Add role understanding section
         prompt_parts.append(self._build_specialist_role_understanding(cli_type, workspace_name, agent_name))
+        
+        # Add private directory section
+        prompt_parts.append(self._build_agent_directory_section(agent_id, agent_name))
         
         # Add available commands section
         prompt_parts.append(self._build_specialist_commands(workspace_name, agent_name))
@@ -373,9 +377,43 @@ pylon send-prompt {workspace_name}_0 "message"  # Missing --from!
    pylon send-prompt {workspace_name}_0 "from: {workspace_name}_1 - TASK_COMPLETE: Implemented all backend APIs with authentication" --from {workspace_name}_1
    ```
 
+## Your Private Agent Directory
+Your private workspace is located at: `.pylon/agents/{agent_id}/`
+
+### Directory Structure:
+- `.pylon/agents/{agent_id}/memory/` - Your private memory and notes
+- `.pylon/agents/{agent_id}/workspace/` - Your working files and temp scripts
+- `.pylon/agents/{agent_id}/tests/` - Your test scripts and test data
+- `.pylon/agents/{agent_id}/outputs/` - Your generated outputs
+- `.pylon/agents/{agent_id}/logs/` - Your activity logs
+- `.pylon/agents/{agent_id}/context/` - Your saved context and state
+
+### HOW TO USE YOUR PRIVATE DIRECTORY:
+```bash
+# Write private notes that only you need
+cat > .pylon/agents/{agent_id}/memory/implementation_notes.md << 'EOF'
+My implementation plan and TODOs...
+EOF
+
+# Create test scripts in your workspace
+cat > .pylon/agents/{agent_id}/workspace/test_api.py << 'EOF'
+# Test script for API validation
+import requests
+...
+EOF
+
+# Save outputs for later reference
+cp output.json .pylon/agents/{agent_id}/outputs/
+```
+
 ## Your Task Instructions
 [INSERT YOUR SPECIFIC TASK HERE]
 Example: "You are a Senior Backend Developer. Read .pylon/SPECIFICATION.md section 'Backend'. Implement all REST APIs with proper authentication."
+
+## IMPORTANT: Keep Project Clean
+- Use YOUR private directory for all temporary files
+- DO NOT clutter the main project with test files
+- Keep your work organized in your agent directory
 
 ## REMEMBER THE GOLDEN RULE:
 If you don't use `pylon send-prompt` with `--from {workspace_name}_1`, NOBODY HEARS YOU!
@@ -583,6 +621,7 @@ You are a **Specialist Agent in the {workspace_name} Workspace**:
 The workspace orchestrator ({workspace_name}_0) created you to handle specific implementation work within the {workspace_name} project.
 You are part of a larger workspace team, potentially spanning multiple windows.
 You execute real code, create real files, and produce real deliverables.
+You have your own private directory at `.pylon/agents/{agent_name}_{workspace_name}/` for your work.
 **You MUST report your progress and completion to {workspace_name}_0.**"""
     
     def _build_specialist_commands(self, workspace_name: str, agent_name: str) -> str:
@@ -591,8 +630,20 @@ You execute real code, create real files, and produce real deliverables.
 
 ### Communicate with Other Specialists
 ```bash
-pylon send-prompt {workspace_name}_2 "Need help with database schema"
-pylon send-prompt {workspace_name}_3 "The API is ready for testing"
+pylon send-prompt {workspace_name}_2 "from: {agent_name} - Need help with database schema" --from {agent_name}
+pylon send-prompt {workspace_name}_3 "from: {agent_name} - The API is ready for testing" --from {agent_name}
+```
+
+### Manage Your Private Directory
+```bash
+# Go to your workspace
+cd .pylon/agents/{agent_name}_{workspace_name}/
+
+# Save your work
+cp important_file.py .pylon/agents/{agent_name}_{workspace_name}/outputs/
+
+# Write notes
+echo "Important discovery" >> .pylon/agents/{agent_name}_{workspace_name}/memory/notes.md
 ```
 
 ### Check Active Agents
@@ -662,3 +713,79 @@ If you receive a message and want to reply:
 ```
 
 This is NOT optional - it's how Pylon works!"""
+    
+    def _build_agent_directory_section(self, agent_id: str, agent_name: str) -> str:
+        """Build the agent private directory section."""
+        return f"""## 📁 Your Private Agent Directory
+
+### YOUR WORKSPACE IS ORGANIZED!
+You have a private directory for all your work: `.pylon/agents/{agent_id}/`
+
+### Directory Structure:
+```
+.pylon/agents/{agent_id}/
+├── memory/       # Your private notes and memory
+├── workspace/    # Your working files and temp scripts  
+├── tests/        # Your test scripts and test data
+├── outputs/      # Your generated outputs and artifacts
+├── logs/         # Your activity logs
+└── context/      # Your saved context and state
+```
+
+### USE YOUR DIRECTORY FOR:
+
+#### 1. Private Memory and Notes
+```bash
+# Save implementation notes only you need
+cat > .pylon/agents/{agent_id}/memory/my_notes.md << 'EOF'
+TODO:
+- [ ] Implement authentication
+- [ ] Add validation
+- [ ] Write tests
+EOF
+```
+
+#### 2. Test Scripts and Experiments  
+```bash
+# Create test scripts in YOUR workspace
+cat > .pylon/agents/{agent_id}/workspace/test_feature.py << 'EOF'
+#!/usr/bin/env python3
+# My test implementation
+import sys
+# ... test code ...
+EOF
+
+# Run tests from your directory
+python .pylon/agents/{agent_id}/workspace/test_feature.py
+```
+
+#### 3. Temporary Files and Outputs
+```bash
+# Generate outputs in YOUR directory
+python script.py > .pylon/agents/{agent_id}/outputs/results.json
+
+# Process data in YOUR workspace
+grep ERROR logs.txt > .pylon/agents/{agent_id}/workspace/errors.txt
+```
+
+### KEEP THE PROJECT CLEAN:
+- ✅ Use YOUR directory for ALL temporary work
+- ✅ Store test scripts in YOUR tests/ folder
+- ✅ Keep notes in YOUR memory/ folder
+- ❌ DON'T clutter the main project with temp files
+- ❌ DON'T create test files in the project root
+- ❌ DON'T mix your work with other agents' work
+
+### Quick Access Commands:
+```bash
+# Go to your directory
+cd .pylon/agents/{agent_id}
+
+# List your files
+ls -la .pylon/agents/{agent_id}/
+
+# Read your notes
+cat .pylon/agents/{agent_id}/memory/*.md
+```
+
+**Remember**: This is YOUR private workspace. Other agents have their own directories."""

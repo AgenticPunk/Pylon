@@ -11,6 +11,7 @@ from pylon.utils.sync import sync_before_command
 from pylon.utils.session_builder import SessionBuilder
 from pylon.utils.communication_history import communication_history
 from pylon.utils.team_roster import TeamRoster
+from pylon.utils.agent_directory import AgentDirectoryManager
 
 async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, auto_continue=False, auto_continue_max_turns=0, auto_continue_max_hours=0, infinite_loop=False, workspace_id=None):
     """Main async function to create session."""
@@ -49,6 +50,9 @@ async def create_session(connection, session_type, panes, layout, command, fulls
     except ValueError as e:
         raise ValueError(str(e))
     
+    # Initialize agent directory manager
+    agent_dir_manager = AgentDirectoryManager(working_dir)
+    
     # Create pane aliases
     pane_aliases_result = []
     for i, pane in enumerate(result['panes']):
@@ -57,8 +61,36 @@ async def create_session(connection, session_type, panes, layout, command, fulls
         if pane_aliases and i < len(pane_aliases):
             custom_pane_alias = pane_aliases[i]
         
+        # Generate agent ID
+        agent_name = custom_pane_alias if custom_pane_alias else f"{window_alias}_{i}"
+        agent_id = f"{agent_name}_{workspace_id}"
+        
+        # Create agent private directory
+        role = "orchestrator" if i == 0 else "specialist"
+        agent_metadata = {
+            'workspace': window_alias,
+            'workspace_id': workspace_id,
+            'pane_index': i,
+            'session_type': session_type,
+            'command': pane.get('command', command)
+        }
+        
+        agent_dir_path = agent_dir_manager.create_agent_directory(
+            agent_id=agent_id,
+            agent_name=agent_name,
+            role=role,
+            metadata=agent_metadata
+        )
+        
         try:
-            pane_alias = db.create_pane(pane, window_alias, i, custom_alias=custom_pane_alias)
+            pane_alias = db.create_pane(
+                pane, 
+                window_alias, 
+                i, 
+                custom_alias=custom_pane_alias,
+                agent_id=agent_id,
+                agent_directory=str(agent_dir_path)
+            )
         except ValueError as e:
             # Rollback window creation on error
             db.mark_window_closed(result['window_id'])
@@ -66,7 +98,9 @@ async def create_session(connection, session_type, panes, layout, command, fulls
             
         pane_aliases_result.append({
             **pane,
-            'alias': pane_alias
+            'alias': pane_alias,
+            'agent_id': agent_id,
+            'agent_directory': str(agent_dir_path)
         })
         
         # Record agent creation in history

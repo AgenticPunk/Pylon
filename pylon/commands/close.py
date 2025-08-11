@@ -9,6 +9,7 @@ from pylon.utils.db_manager import DatabaseManager
 from pylon.utils.sync import sync_before_command
 from pylon.utils.communication_history import communication_history
 from pylon.utils.team_roster import TeamRoster
+from pylon.utils.agent_directory import AgentDirectoryManager
 from pathlib import Path
 
 async def close_by_alias(connection, alias):
@@ -29,6 +30,7 @@ async def close_by_alias(connection, alias):
         windows = db.get_workspace_windows(workspace_id) if hasattr(db, 'get_workspace_windows') else []
         
         closed_items = {'windows': [], 'agents': []}
+        agent_dir_manager = AgentDirectoryManager()
         
         for window in windows:
             # Get panes for this window
@@ -40,6 +42,16 @@ async def close_by_alias(connection, alias):
                     await manager.close_pane(connection, pane['pane_id'])
                     db.mark_pane_closed(pane['alias'])
                     closed_items['agents'].append(pane['alias'])
+                    
+                    # Archive agent directory if it exists
+                    if pane.get('agent_id'):
+                        archived_path = agent_dir_manager.archive_agent_directory(pane['agent_id'])
+                        if archived_path:
+                            agent_dir_manager.write_agent_log(
+                                pane['agent_id'],
+                                f"Agent closed as part of workspace closure, archived to {archived_path}",
+                                "info"
+                            )
                     
                     # Record closure
                     communication_history.record_agent_lifecycle(
@@ -86,6 +98,18 @@ async def close_by_alias(connection, alias):
         # It's a pane alias
         result = await manager.close_pane(connection, pane_info['pane_id'])
         db.mark_pane_closed(alias)
+        
+        # Archive agent directory if it exists
+        if pane_info.get('agent_id'):
+            agent_dir_manager = AgentDirectoryManager()
+            archived_path = agent_dir_manager.archive_agent_directory(pane_info['agent_id'])
+            if archived_path:
+                # Log the archival
+                agent_dir_manager.write_agent_log(
+                    pane_info['agent_id'], 
+                    f"Agent closed and directory archived to {archived_path}",
+                    "info"
+                )
         
         # Record agent closure in history
         # Find the workspace this pane belongs to
