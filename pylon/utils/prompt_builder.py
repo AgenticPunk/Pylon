@@ -219,13 +219,13 @@ class PromptBuilder:
                 prompt_parts.append(components[component_name].format(**context))
         
         # Add role understanding section
-        prompt_parts.append(self._build_specialist_role_understanding(cli_type, workspace_name, agent_name))
+        prompt_parts.append(self._build_specialist_role_understanding(cli_type, workspace_name, agent_name, workspace_id))
         
         # Add private directory section
         prompt_parts.append(self._build_agent_directory_section(agent_id, agent_name))
         
         # Add available commands section
-        prompt_parts.append(self._build_specialist_commands(workspace_name, agent_name))
+        prompt_parts.append(self._build_specialist_commands(workspace_name, agent_name, workspace_id))
         
         # Add remaining components
         remaining_components = [
@@ -378,32 +378,32 @@ pylon send-prompt {workspace_name}_0 "message"  # Missing --from!
    ```
 
 ## Your Private Agent Directory
-Your private workspace is located at: `.pylon/agents/{agent_id}/`
+Your private workspace is located at: `.pylon/agents/{workspace_name}_1_{workspace_id}/`
 
 ### Directory Structure:
-- `.pylon/agents/{agent_id}/memory/` - Your private memory and notes
-- `.pylon/agents/{agent_id}/workspace/` - Your working files and temp scripts
-- `.pylon/agents/{agent_id}/tests/` - Your test scripts and test data
-- `.pylon/agents/{agent_id}/outputs/` - Your generated outputs
-- `.pylon/agents/{agent_id}/logs/` - Your activity logs
-- `.pylon/agents/{agent_id}/context/` - Your saved context and state
+- `.pylon/agents/{workspace_name}_1_{workspace_id}/memory/` - Your private memory and notes
+- `.pylon/agents/{workspace_name}_1_{workspace_id}/workspace/` - Your working files and temp scripts
+- `.pylon/agents/{workspace_name}_1_{workspace_id}/tests/` - Your test scripts and test data
+- `.pylon/agents/{workspace_name}_1_{workspace_id}/outputs/` - Your generated outputs
+- `.pylon/agents/{workspace_name}_1_{workspace_id}/logs/` - Your activity logs
+- `.pylon/agents/{workspace_name}_1_{workspace_id}/context/` - Your saved context and state
 
 ### HOW TO USE YOUR PRIVATE DIRECTORY:
 ```bash
 # Write private notes that only you need
-cat > .pylon/agents/{agent_id}/memory/implementation_notes.md << 'EOF'
+cat > .pylon/agents/{workspace_name}_1_{workspace_id}/memory/implementation_notes.md << 'EOF'
 My implementation plan and TODOs...
 EOF
 
 # Create test scripts in your workspace
-cat > .pylon/agents/{agent_id}/workspace/test_api.py << 'EOF'
+cat > .pylon/agents/{workspace_name}_1_{workspace_id}/workspace/test_api.py << 'EOF'
 # Test script for API validation
 import requests
 ...
 EOF
 
 # Save outputs for later reference
-cp output.json .pylon/agents/{agent_id}/outputs/
+cp output.json .pylon/agents/{workspace_name}_1_{workspace_id}/outputs/
 ```
 
 ## Your Task Instructions
@@ -581,9 +581,13 @@ Every agent prompt MUST include:
 
 Lead your evolving team to victory!"""
     
-    def _build_specialist_role_understanding(self, cli_type: str, workspace_name: str, agent_name: str) -> str:
+    def _build_specialist_role_understanding(self, cli_type: str, workspace_name: str, agent_name: str, workspace_id: str = None) -> str:
         """Build the specialist role understanding section."""
         cli_name = cli_type.title().replace('-', ' ')
+        
+        # If no workspace_id provided, use a placeholder
+        if not workspace_id:
+            workspace_id = "workspace_id"
         
         return f"""## CRITICAL: Understanding Your Role in the Workspace
 
@@ -621,11 +625,15 @@ You are a **Specialist Agent in the {workspace_name} Workspace**:
 The workspace orchestrator ({workspace_name}_0) created you to handle specific implementation work within the {workspace_name} project.
 You are part of a larger workspace team, potentially spanning multiple windows.
 You execute real code, create real files, and produce real deliverables.
-You have your own private directory at `.pylon/agents/{agent_name}_{workspace_name}/` for your work.
+You have your own private directory at `.pylon/agents/{agent_name}_{workspace_id}/` for your work.
 **You MUST report your progress and completion to {workspace_name}_0.**"""
     
-    def _build_specialist_commands(self, workspace_name: str, agent_name: str) -> str:
+    def _build_specialist_commands(self, workspace_name: str, agent_name: str, workspace_id: str = None) -> str:
         """Build the specialist available commands section."""
+        # If no workspace_id provided, use a placeholder
+        if not workspace_id:
+            workspace_id = "workspace_id"
+            
         return f"""## Available Commands
 
 ### Communicate with Other Specialists
@@ -637,13 +645,13 @@ pylon send-prompt {workspace_name}_3 "from: {agent_name} - The API is ready for 
 ### Manage Your Private Directory
 ```bash
 # Go to your workspace
-cd .pylon/agents/{agent_name}_{workspace_name}/
+cd .pylon/agents/{agent_name}_{workspace_id}/
 
 # Save your work
-cp important_file.py .pylon/agents/{agent_name}_{workspace_name}/outputs/
+cp important_file.py .pylon/agents/{agent_name}_{workspace_id}/outputs/
 
 # Write notes
-echo "Important discovery" >> .pylon/agents/{agent_name}_{workspace_name}/memory/notes.md
+echo "Important discovery" >> .pylon/agents/{agent_name}_{workspace_id}/memory/notes.md
 ```
 
 ### Check Active Agents
