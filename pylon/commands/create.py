@@ -12,10 +12,11 @@ from pylon.utils.session_builder import SessionBuilder
 from pylon.utils.communication_history import communication_history
 from pylon.utils.team_roster import TeamRoster
 
-async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, auto_continue=False, auto_continue_max_turns=0, auto_continue_max_hours=0, infinite_loop=False):
+async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, auto_continue=False, auto_continue_max_turns=0, auto_continue_max_hours=0, infinite_loop=False, workspace_id=None):
     """Main async function to create session."""
     # Ensure .pylon directory exists in current working directory
     import os
+    import time
     from pathlib import Path
     pylon_dir = Path.cwd() / '.pylon'
     pylon_dir.mkdir(exist_ok=True)
@@ -39,9 +40,12 @@ async def create_session(connection, session_type, panes, layout, command, fulls
         commands=commands
     )
     
-    # Store in database with aliases
+    # Create or get workspace first
+    workspace_alias = db.create_or_get_workspace(window_alias if window_alias else f"workspace_{int(time.time())}", workspace_id)
+    
+    # Store window in database with aliases
     try:
-        window_alias = db.create_window(result['window_id'], custom_alias=window_alias)
+        window_alias = db.create_window(result['window_id'], custom_alias=window_alias, workspace_id=workspace_id, workspace_name=window_alias)
     except ValueError as e:
         raise ValueError(str(e))
     
@@ -177,6 +181,11 @@ def create(window_alias, claude_code, gemini, codex, panes, layout, command, ful
     else:
         import time
         workspace_name = f"workspace_{int(time.time())}"
+    
+    # Generate workspace ID for this session
+    import uuid
+    workspace_id = str(uuid.uuid4())[:8]
+    
     commands = []
     
     # Track if orchestrator is being created  
@@ -192,7 +201,8 @@ def create(window_alias, claude_code, gemini, codex, panes, layout, command, ful
                 append_system_prompt=append_system_prompt,
                 workspace_name=workspace_name,
                 agent_name=agent_name,
-                model=model
+                model=model,
+                workspace_id=workspace_id
             )
             
             # Handle tuple return (command, system_prompt)
@@ -216,7 +226,8 @@ def create(window_alias, claude_code, gemini, codex, panes, layout, command, ful
                 append_system_prompt=append_system_prompt,
                 workspace_name=workspace_name,
                 agent_name=None,
-                model=model
+                model=model,
+                workspace_id=workspace_id
             )
             # Handle tuple return
             if isinstance(result, tuple):
@@ -266,7 +277,7 @@ def create(window_alias, claude_code, gemini, codex, panes, layout, command, ful
             window_alias=workspace_name, pane_aliases=list(alias) if alias else None,
             commands=commands if commands else None,
             initial_prompt=prompt, auto_continue=auto_continue, auto_continue_max_turns=max_turns, auto_continue_max_hours=max_hours,
-            infinite_loop=infinite
+            infinite_loop=infinite, workspace_id=workspace_id
         )
     
     try:

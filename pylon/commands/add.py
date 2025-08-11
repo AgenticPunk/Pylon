@@ -243,6 +243,11 @@ def add(window_alias, claude_code, gemini, codex, command, prompt, watch, max_tu
         # Check if this is being called by an orchestrator (no append_system_prompt means orchestrator is creating specialist)
         is_specialist = not append_system_prompt
         
+        # Get workspace_id from database
+        from pylon.utils.db_manager import DatabaseManager
+        db = DatabaseManager()
+        workspace_id = db.get_workspace_id(window_alias)
+        
         result = SessionBuilder.build_command(
             session_type=session_type,
             custom_command=command,
@@ -250,7 +255,8 @@ def add(window_alias, claude_code, gemini, codex, command, prompt, watch, max_tu
             workspace_name=window_alias,
             agent_name=agent_name,
             is_specialist=is_specialist,
-            model=model
+            model=model,
+            workspace_id=workspace_id
         )
         
         # Handle tuple return (command, system_prompt)

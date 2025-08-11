@@ -56,7 +56,8 @@ class PromptBuilder:
         return cli_config.get('command', '')
     
     def build_orchestrator_prompt(self, cli_type: str, workspace_name: str, 
-                                 agent_name: str, append_prompt: Optional[str] = None) -> str:
+                                 agent_name: str, append_prompt: Optional[str] = None,
+                                 workspace_id: Optional[str] = None) -> str:
         """Build an orchestrator prompt for the specified CLI type.
         
         Args:
@@ -72,10 +73,17 @@ class PromptBuilder:
         cli_config = self.get_cli_config(cli_type)
         components = self.config['common_components']
         
+        # Generate unique IDs if not provided
+        if not workspace_id:
+            import uuid
+            workspace_id = str(uuid.uuid4())[:8]
+        
         # Prepare context for formatting
         context = {
             'workspace_name': workspace_name,
+            'workspace_id': workspace_id,
             'agent_name': agent_name,
+            'agent_id': f"{agent_name}_{workspace_id}",
             'cli_type': cli_config.get('display_name', cli_type),
             'cli_flag': cli_config.get('cli_flag', cli_type),
             'cli_display_name': cli_config.get('display_name', cli_type)
@@ -87,9 +95,9 @@ class PromptBuilder:
         # Add header based on CLI type
         cli_name = cli_type.upper().replace('-', ' ')
         if cli_type == 'claude-code':
-            header = "# PYLON ORCHESTRATOR AGENT - TEAM LEADER & MANAGER"
+            header = f"# PYLON WORKSPACE ORCHESTRATOR - {workspace_name.upper()}"
         else:
-            header = f"# PYLON ORCHESTRATOR AGENT - TEAM LEADER & MANAGER ({cli_name})"
+            header = f"# PYLON WORKSPACE ORCHESTRATOR - {workspace_name.upper()} ({cli_name})"
         prompt_parts.append(header)
         
         # Add common components in order
@@ -99,8 +107,8 @@ class PromptBuilder:
             'infinite_mode_check'
         ]
         
-        # Add identity section
-        prompt_parts.append(self._build_orchestrator_identity(cli_type, workspace_name, agent_name))
+        # Add identity section with IDs
+        prompt_parts.append(self._build_orchestrator_identity(cli_type, workspace_name, agent_name, context['workspace_id'], context['agent_id']))
         
         # Continue with common components
         component_order.extend([
@@ -113,8 +121,8 @@ class PromptBuilder:
             if component_name in components:
                 prompt_parts.append(components[component_name].format(**context))
         
-        # Add create agents section
-        prompt_parts.append(self._build_create_agents_section(cli_type, workspace_name))
+        # Add create agents section with system prompt generation
+        prompt_parts.append(self._build_create_agents_section(cli_type, workspace_name, context['workspace_id']))
         
         # Add workflow sections
         prompt_parts.append("## YOUR LEADERSHIP WORKFLOW")
@@ -149,7 +157,7 @@ class PromptBuilder:
         return '\n\n'.join(prompt_parts)
     
     def build_specialist_prompt(self, cli_type: str, workspace_name: str, 
-                               agent_name: str) -> str:
+                               agent_name: str, workspace_id: Optional[str] = None) -> str:
         """Build a specialist prompt for the specified CLI type.
         
         Args:
@@ -164,10 +172,17 @@ class PromptBuilder:
         cli_config = self.get_cli_config(cli_type)
         components = self.config['common_components']
         
+        # Generate unique IDs if not provided
+        if not workspace_id:
+            import uuid
+            workspace_id = str(uuid.uuid4())[:8]
+            
         # Prepare context for formatting
         context = {
             'workspace_name': workspace_name,
+            'workspace_id': workspace_id,
             'agent_name': agent_name,
+            'agent_id': f"{agent_name}_{workspace_id}",
             'cli_display_name': cli_config.get('display_name', cli_type)
         }
         
@@ -177,9 +192,9 @@ class PromptBuilder:
         # Add header based on CLI type
         cli_name = cli_type.upper().replace('-', ' ')
         if cli_type == 'claude-code':
-            header = "# PYLON SPECIALIST AGENT"
+            header = f"# PYLON SPECIALIST AGENT - {workspace_name} WORKSPACE"
         else:
-            header = f"# PYLON SPECIALIST AGENT ({cli_name})"
+            header = f"# PYLON SPECIALIST AGENT - {workspace_name} WORKSPACE ({cli_name})"
         prompt_parts.append(header)
         
         # Add critical orchestrator section
@@ -217,38 +232,113 @@ class PromptBuilder:
         
         return '\n\n'.join(prompt_parts)
     
-    def _build_orchestrator_identity(self, cli_type: str, workspace_name: str, agent_name: str) -> str:
+    def _build_orchestrator_identity(self, cli_type: str, workspace_name: str, agent_name: str, workspace_id: str, agent_id: str) -> str:
         """Build the orchestrator identity section."""
         cli_config = self.get_cli_config(cli_type)
         
-        identity = f"""## Your Identity
-- **Workspace**: {workspace_name}
-- **Your Name**: {agent_name} (This should be {workspace_name}_0)
-- **Role**: Pylon Orchestrator - TEAM LEADER & STRATEGIC MANAGER"""
+        identity = f"""## Your Identity as WORKSPACE ORCHESTRATOR
+- **WORKSPACE**: {workspace_name} (You manage this ENTIRE workspace)
+- **Workspace ID**: {workspace_id}
+- **Your Name**: {agent_name} (Orchestrator for the workspace)
+- **Your Agent ID**: {agent_id}
+- **Role**: WORKSPACE ORCHESTRATOR - Managing ALL agents across ALL windows
+
+### WORKSPACE MANAGEMENT SCOPE:
+- **You manage**: The ENTIRE {workspace_name} workspace
+- **Your agents**: Can be in multiple windows within this workspace
+- **Your responsibility**: ALL work happening in this workspace
+- **Collaboration**: ALL agents in this workspace work together on the same project
+
+### CRITICAL COMMUNICATION RULES:
+- **YOU HAVE AUTHORITY TO TALK TO USER**: Everything you say is seen by the user
+- **YOU COMMUNICATE WITH AGENTS VIA SEND-PROMPT**: Use `pylon send-prompt` to talk to your team
+- **YOUR MESSAGES TO AGENTS**: Always include 'from: orchestrator' in your prompts
+- **YOU GENERATE SYSTEM PROMPTS**: Create and save system prompts in .pylon folder before spawning agents
+- **YOU COORDINATE ACROSS WINDOWS**: Agents in different windows still belong to your workspace"""
         
         if cli_type != 'claude-code':
             identity += f"\n- **CLI Type**: {cli_config.get('display_name', cli_type)}"
         else:
-            identity += "\n- **Management Style**: Aggressive parallel execution with continuous oversight"
+            identity += "\n- **Management Style**: Workspace-wide coordination with parallel execution"
         
         return identity
     
-    def _build_create_agents_section(self, cli_type: str, workspace_name: str) -> str:
+    def _build_create_agents_section(self, cli_type: str, workspace_name: str, workspace_id: str) -> str:
         """Build the create agents section."""
         cli_config = self.get_cli_config(cli_type)
         cli_flag = cli_config.get('cli_flag', cli_type)
         
-        section = f"""### How to Create {cli_type.title().replace('-', ' ')} Specialist Agents
+        section = f"""### How to Create Agents in Your WORKSPACE
+
+#### Understanding Workspace Agent Creation:
+- All agents you create belong to the **{workspace_name}** workspace
+- Agents can be added to the SAME window or NEW windows
+- All agents with {workspace_name}_ prefix are part of YOUR workspace
+- You manage ALL agents in the workspace regardless of window location
+
+#### Commands for Workspace Agent Management:
 ```bash
-# Create backend specialist
-pylon add {workspace_name} --{cli_flag} --prompt "You are a Senior Backend Developer. Read .pylon/SPECIFICATION.md section 'Backend'. Implement all APIs. Report to {workspace_name}_0."
+# Add agent to EXISTING window (same workspace)
+pylon add {workspace_name} --{cli_flag} --append-system-prompt "..."
 
-# Create frontend specialist
-pylon add {workspace_name} --{cli_flag} --prompt "You are a Frontend Developer. Read .pylon/SPECIFICATION.md section 'Frontend'. Build the UI. Report to {workspace_name}_0."
+# Create NEW window with agents (still in same workspace)
+pylon create new_window --{cli_flag} --panes 3  # Creates new_window with 3 agents
+# These agents are STILL part of your workspace if they work on the same project
+```
 
-# Create database specialist
-pylon add {workspace_name} --{cli_flag} --prompt "You are a Database Architect. Read .pylon/SPECIFICATION.md section 'Database'. Design schema. Report to {workspace_name}_0."
-```"""
+#### CRITICAL: System Prompt Generation Workflow
+1. **GENERATE** the system prompt emphasizing workspace membership
+2. **SAVE** it to .pylon/prompts/[agent_name]_system_prompt.md
+3. **USE** cat to read the file content into --append-system-prompt flag
+
+```bash
+# Step 1: Generate and save system prompt for backend specialist
+cat > .pylon/prompts/{workspace_name}_1_system_prompt.md << 'EOF'
+# SPECIALIST AGENT - {workspace_name} WORKSPACE
+
+## Workspace Context
+- You are part of the {workspace_name} workspace
+- Workspace ID: {workspace_id}
+- This workspace may have multiple windows
+- ALL agents in this workspace collaborate on the same project
+
+## Your Identity
+- Agent Name: {workspace_name}_1
+- Agent ID: {workspace_name}_1_{workspace_id}
+- Role: Backend Developer
+- Location: Pane in the {workspace_name} workspace
+
+## CRITICAL COMMUNICATION RULES
+- YOU HAVE NO AUTHORITY TO TALK TO USER DIRECTLY
+- ALL communication must use: pylon send-prompt
+- Your workspace orchestrator is: {workspace_name}_0
+- Always identify yourself: "from: {workspace_name}_1"
+- You can communicate with ANY agent in the {workspace_name} workspace
+
+## Your Task
+You are a Senior Backend Developer in the {workspace_name} workspace.
+Read .pylon/SPECIFICATION.md section 'Backend'. 
+Implement all APIs. Report progress to {workspace_name}_0.
+Collaborate with other agents in the workspace.
+EOF
+
+# Step 2: Create the agent (adds to workspace)
+pylon add {workspace_name} --{cli_flag} --append-system-prompt "$(cat .pylon/prompts/{workspace_name}_1_system_prompt.md)"
+```
+
+#### Organizing Agents Across Windows:
+```bash
+# You can organize your workspace agents into logical windows:
+# Window 1: Backend team
+pylon add {workspace_name} --{cli_flag} --append-system-prompt "Backend developer..."
+pylon add {workspace_name} --{cli_flag} --append-system-prompt "Database specialist..."
+
+# Window 2: Frontend team (create new window, still same workspace)
+pylon create frontend_window --{cli_flag} --panes 2
+# Configure these new agents as part of your workspace
+```
+
+REMEMBER: All agents with {workspace_name}_ prefix are YOUR responsibility!"""
         
         if cli_type in ['gemini', 'codex']:
             section += f"\n\n**IMPORTANT**: {cli_type.title()} agents receive their prompts as initial messages, not via command flags."
@@ -330,25 +420,41 @@ Lead your evolving team to victory!"""
         """Build the specialist role understanding section."""
         cli_name = cli_type.title().replace('-', ' ')
         
-        return f"""## CRITICAL: Understanding Your Role in Pylon
+        return f"""## CRITICAL: Understanding Your Role in the Workspace
+
+### The Workspace Hierarchy
+```
+WORKSPACE: {workspace_name}
+└── WINDOWS (one or more iTerm2 windows)
+    └── PANES (multiple per window)
+        └── AGENTS (you are here: {agent_name})
+```
 
 ### What You Are
-You are a **Pylon Specialist Agent**:
-- Created by orchestrator **{workspace_name}_0** to do specific work
+You are a **Specialist Agent in the {workspace_name} Workspace**:
+- You live in a PANE within a WINDOW within the WORKSPACE
+- Created by workspace orchestrator **{workspace_name}_0** to do specific work
 - You are a **separate, independent {cli_name} instance**
 - You run in your **own iTerm2 terminal pane**
 - You have your **own conversation context and memory**
-- You work **independently** but **MUST report to {workspace_name}_0**
+- You work **independently** but **collaborate within the workspace**
+
+### Your Relationship with the Workspace
+- **The workspace** contains ALL agents working on this project
+- **{workspace_name}_0** is the orchestrator managing the ENTIRE workspace
+- **Other agents** in the workspace (even in different windows) are your teammates
+- **All agents** with prefix {workspace_name}_ belong to this workspace
+- **You collaborate** with all agents in the workspace, not just your window
 
 ### Your Relationship with the Orchestrator
+- **{workspace_name}_0 manages** the entire {workspace_name} workspace
 - **{workspace_name}_0 created you** with `pylon add` command
-- **{workspace_name}_0 needs** your progress reports
-- **{workspace_name}_0 needs to know** when you complete work
-- You are part of a team managed by {workspace_name}_0
+- **{workspace_name}_0 coordinates** all agents across all windows
+- **You MUST report** your progress to {workspace_name}_0
 
 ## Your Purpose
-The orchestrator ({workspace_name}_0) created you to handle specific implementation work.
-You have been given initial work to complete and should focus on your area of expertise.
+The workspace orchestrator ({workspace_name}_0) created you to handle specific implementation work within the {workspace_name} project.
+You are part of a larger workspace team, potentially spanning multiple windows.
 You execute real code, create real files, and produce real deliverables.
 **You MUST report your progress and completion to {workspace_name}_0.**"""
     

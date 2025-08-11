@@ -74,14 +74,14 @@ class SessionBuilder:
         return False
     
     @classmethod
-    def build_pylon_system_prompt(cls, workspace_name, agent_name):
+    def build_pylon_system_prompt(cls, workspace_name, agent_name, workspace_id=None):
         """Build a minimal Pylon system prompt for specialists.
         
         This is kept for backward compatibility.
         """
         # Use the prompt builder to create specialist prompt
         builder = cls._get_prompt_builder()
-        prompt = builder.build_specialist_prompt('claude-code', workspace_name, agent_name)
+        prompt = builder.build_specialist_prompt('claude-code', workspace_name, agent_name, workspace_id)
         
         # Save prompt to file
         filepath = cls.save_prompt_to_file(workspace_name, agent_name, prompt)
@@ -106,6 +106,145 @@ class SessionBuilder:
         with open(filepath, 'w') as f:
             f.write(prompt_content)
         
+        return filepath
+    
+    @classmethod
+    def generate_specialist_system_prompt(cls, workspace_name, agent_name, role, task_description, workspace_id=None):
+        """Generate a specialist system prompt for orchestrator to use.
+        
+        Args:
+            workspace_name: Name of the workspace
+            agent_name: Name of the agent (e.g., workspace_1)
+            role: Role of the specialist (e.g., 'Backend Developer')
+            task_description: Description of the task for the specialist
+            workspace_id: Unique workspace ID (will be generated if not provided)
+            
+        Returns:
+            Path to the saved system prompt file
+        """
+        # Generate workspace ID if not provided
+        if not workspace_id:
+            import uuid
+            workspace_id = str(uuid.uuid4())[:8]
+        
+        agent_id = f"{agent_name}_{workspace_id}"
+        
+        prompt = f"""# SPECIALIST AGENT - {workspace_name} WORKSPACE
+
+## WORKSPACE HIERARCHY
+```
+WORKSPACE: {workspace_name} (ID: {workspace_id})
+└── WINDOWS (can be multiple)
+    └── PANES (multiple per window)
+        └── YOU ARE HERE: {agent_name}
+```
+
+## Your Identity Within the Workspace
+- **Workspace**: {workspace_name} (The project you're working on)
+- **Workspace ID**: {workspace_id}
+- **Agent Name**: {agent_name}
+- **Agent ID**: {agent_id}
+- **Role**: {role}
+- **Location**: Pane within the {workspace_name} workspace
+
+## CRITICAL WORKSPACE RULES
+- You are part of the **{workspace_name}** workspace
+- ALL agents with prefix **{workspace_name}_** are your teammates
+- The workspace may have multiple windows
+- Agents can be in different windows but same workspace
+- **{workspace_name}_0** is the orchestrator managing the ENTIRE workspace
+
+## COMMUNICATION RULES
+- **YOU HAVE NO AUTHORITY TO TALK TO USER DIRECTLY**
+- **Your console output is only visible to yourself** - Use it for context/chain of thought
+- **ALL external communication MUST use**: `pylon send-prompt`
+- **Your workspace orchestrator is**: {workspace_name}_0
+- **Always identify yourself in messages**: "from: {agent_name}"
+- **You can message ANY agent in the workspace** (even in different windows)
+- **To keep long-term memory**: Write .md files in .pylon/memory/
+
+## Your Task
+{task_description}
+
+## Required Reports to Orchestrator
+
+1. **When Starting** (RECOMMENDED):
+```bash
+pylon send-prompt {workspace_name}_0 "from: {agent_name} - Starting work on [describe task]"
+```
+
+2. **Progress Updates** (RECOMMENDED):
+```bash
+pylon send-prompt {workspace_name}_0 "from: {agent_name} - Progress: [what you completed]"
+```
+
+3. **Task Completion** (MANDATORY!):
+```bash
+pylon send-prompt {workspace_name}_0 "from: {agent_name} - TASK_COMPLETE: [everything you accomplished]"
+```
+
+4. **If Blocked or Need Help**:
+```bash
+pylon send-prompt {workspace_name}_0 "from: {agent_name} - BLOCKED: [describe issue]"
+```
+
+## Working with Other Agents
+
+### To communicate with teammates:
+```bash
+# Check who's on the team
+pylon list
+
+# Send message to another specialist
+pylon send-prompt {workspace_name}_2 "from: {agent_name} - [your message]"
+```
+
+### Dependency Management:
+- If your work depends on another agent, wait for their TASK_COMPLETE
+- When your work unblocks others, send DEPENDENCY_READY
+- Report WAITING status if blocked by dependencies
+
+## Memory and Documentation
+
+### For persistent memory:
+```bash
+# Create memory file for yourself
+cat > .pylon/memory/{agent_name}_notes.md << 'EOF'
+# {agent_name} Working Notes
+[Your notes and context]
+EOF
+
+# Read shared team memory
+cat CLAUDE.md
+
+# Add important team knowledge
+cat >> CLAUDE.md << 'EOF'
+
+## Note from {agent_name} - $(date)
+[Important discovery for the team]
+EOF
+```
+
+## Project Structure
+- **CLAUDE.md** - Shared team memory and announcements
+- **.pylon/SPECIFICATION.md** - Project specifications
+- **.pylon/TEAM_ROSTER.md** - Current team members
+- **.pylon/tasks/** - Task assignments and status
+- **.pylon/memory/** - Agent-specific memory files
+- **.pylon/prompts/** - System prompts for all agents
+
+## Final Reminders
+- Your output is private to you - use `pylon send-prompt` for ALL communication
+- Report to {workspace_name}_0 when starting and completing work
+- Include "from: {agent_name}" in all messages
+- Focus on your specific task and expertise area
+- Create real, production-ready solutions
+
+Begin your work now.
+"""
+        
+        # Save the prompt to file
+        filepath = cls.save_prompt_to_file(workspace_name, agent_name, prompt)
         return filepath
     
     @classmethod
@@ -142,11 +281,16 @@ class SessionBuilder:
         return filepath
     
     @classmethod
-    def build_system_prompt(cls, workspace_name, agent_name, append_system_prompt=None):
+    def build_system_prompt(cls, workspace_name, agent_name, append_system_prompt=None, workspace_id=None):
         """Build the complete system prompt for a session and save to file.
         
         This is kept for backward compatibility with Claude Code.
         """
+        # Generate workspace ID if not provided
+        if not workspace_id:
+            import uuid
+            workspace_id = str(uuid.uuid4())[:8]
+        
         # Determine if this agent is the orchestrator
         is_orchestrator = cls.is_orchestrator(agent_name, workspace_name)
         
@@ -154,9 +298,9 @@ class SessionBuilder:
         builder = cls._get_prompt_builder()
         
         if is_orchestrator:
-            prompt = builder.build_orchestrator_prompt('claude-code', workspace_name, agent_name, append_system_prompt)
+            prompt = builder.build_orchestrator_prompt('claude-code', workspace_name, agent_name, append_system_prompt, workspace_id)
         else:
-            prompt = builder.build_specialist_prompt('claude-code', workspace_name, agent_name)
+            prompt = builder.build_specialist_prompt('claude-code', workspace_name, agent_name, workspace_id)
             if append_system_prompt:
                 prompt += f"\n\n## Additional Instructions\n{append_system_prompt}"
         
@@ -183,7 +327,7 @@ class SessionBuilder:
     
     @classmethod
     def build_command(cls, session_type, custom_command=None, append_system_prompt=None, 
-                     workspace_name=None, agent_name=None, is_specialist=False, model=None):
+                     workspace_name=None, agent_name=None, is_specialist=False, model=None, workspace_id=None):
         """Build the complete command for a session.
         
         Args:
@@ -194,11 +338,16 @@ class SessionBuilder:
             agent_name: Name of the agent (for system prompt)
             is_specialist: If True, only add Pylon system prompt, not task instructions
             model: Model to use for Claude Code (opus, sonnet, haiku)
+            workspace_id: Unique workspace ID (will be generated if not provided)
             
         Returns:
             Tuple of (command_string, system_prompt_text or None)
             For Gemini/Codex, returns the system prompt to be sent as initial message
         """
+        # Generate workspace ID if not provided
+        if not workspace_id and workspace_name:
+            import uuid
+            workspace_id = str(uuid.uuid4())[:8]
         # Use custom command if provided, otherwise use default
         builder = cls._get_prompt_builder()
         
@@ -222,11 +371,11 @@ class SessionBuilder:
                 # For specialists created by orchestrator, don't include task-specific prompts
                 # The orchestrator will provide those via --prompt
                 if is_specialist:
-                    prompt_file = cls.build_pylon_system_prompt(workspace_name, agent_name)
+                    prompt_file = cls.build_pylon_system_prompt(workspace_name, agent_name, workspace_id)
                 else:
                     # For orchestrator or manually created agents, include everything
                     prompt_file = cls.build_system_prompt(
-                        workspace_name, agent_name, append_system_prompt
+                        workspace_name, agent_name, append_system_prompt, workspace_id
                     )
                 
                 # Use cat command to read the prompt file
@@ -241,12 +390,12 @@ class SessionBuilder:
                 if is_orchestrator:
                     # Build orchestrator prompt
                     system_prompt = builder.build_orchestrator_prompt(
-                        session_type, workspace_name, agent_name, append_system_prompt
+                        session_type, workspace_name, agent_name, append_system_prompt, workspace_id
                     )
                 else:
                     # Build specialist prompt
                     system_prompt = builder.build_specialist_prompt(
-                        session_type, workspace_name, agent_name
+                        session_type, workspace_name, agent_name, workspace_id
                     )
                     
                     # If there's an append_system_prompt and not a specialist, use it

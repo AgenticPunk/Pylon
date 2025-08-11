@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "/Users/liuyuantao/agent/iterm-sdk/logs/.48f5c87053d6843d3f64e191f604bb16c0a6b730-audit.json",
+    "files": [
+        {
+            "date": 1754943484008,
+            "name": "/Users/liuyuantao/agent/iterm-sdk/logs/mcp-puppeteer-2025-08-12.log",
+            "hash": "36f763bc084ad2c17fb0b3c4edebbe9c08a21a55566639ffc2e2873f5bacdee1"
+        }
+    ],
+    "hashType": "sha256"
+}
