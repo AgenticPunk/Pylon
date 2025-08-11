@@ -137,7 +137,7 @@ async def create_session(connection, session_type, panes, layout, command, fulls
     }
 
 @click.command()
-@click.argument('window_alias', required=False)
+@click.argument('workspace', required=False)
 @click.option('--claude-code', is_flag=True, help='Create Claude Code session')
 @click.option('--gemini', is_flag=True, help='Create Gemini session')
 @click.option('--codex', is_flag=True, help='Create Codex session')
@@ -156,8 +156,17 @@ async def create_session(connection, session_type, panes, layout, command, fulls
 @click.option('--append-system-prompt', help='Append additional text to the Claude Code system prompt')
 @click.option('--infinite', is_flag=True, help='Enable infinite improvement loop with automatic reviewer spawning')
 @click.option('--model', help='Specify model for Claude Code (opus, sonnet, haiku) - uses default if not specified')
-def create(window_alias, claude_code, gemini, codex, panes, layout, command, fullscreen, working_dir, alias, prompt, auto_continue, max_turns, max_hours, append_system_prompt, infinite, model):
-    """Create various development sessions with iTerm2."""
+def create(workspace, claude_code, gemini, codex, panes, layout, command, fullscreen, working_dir, alias, prompt, auto_continue, max_turns, max_hours, append_system_prompt, infinite, model):
+    """Create a new workspace with an orchestrator and optional initial agents.
+    
+    The workspace is the top-level container for your project. It contains:
+    - One orchestrator (always in position 0, full height on the left)
+    - Up to 10 agents per window (arranged in grid layout when > 6)
+    - Multiple windows if needed (all part of the same workspace)
+    
+    Args:
+        workspace: Name of the workspace to create (defaults to workspace_<timestamp>)
+    """
     # Validate session flags
     is_valid, error_msg = SessionBuilder.validate_session_flags(claude_code, gemini, codex)
     if not is_valid:
@@ -176,8 +185,8 @@ def create(window_alias, claude_code, gemini, codex, panes, layout, command, ful
     
     # Build commands for each pane with appropriate system prompts
     # Generate a unique workspace name if not provided
-    if window_alias:
-        workspace_name = window_alias
+    if workspace:
+        workspace_name = workspace
     else:
         import time
         workspace_name = f"workspace_{int(time.time())}"
@@ -274,7 +283,7 @@ def create(window_alias, claude_code, gemini, codex, panes, layout, command, ful
         nonlocal result
         result = await create_session(
             connection, session_type, panes, layout, command if not commands else None, fullscreen, working_dir,
-            window_alias=workspace_name, pane_aliases=list(alias) if alias else None,
+            window_alias=workspace_name, pane_aliases=list(alias) if alias else None,  # First window uses workspace name
             commands=commands if commands else None,
             initial_prompt=prompt, auto_continue=auto_continue, auto_continue_max_turns=max_turns, auto_continue_max_hours=max_hours,
             infinite_loop=infinite, workspace_id=workspace_id
@@ -285,8 +294,10 @@ def create(window_alias, claude_code, gemini, codex, panes, layout, command, ful
         # Output success with pane information
         print(json.dumps({
             "status": "success",
-            "message": f"Successfully created {session_type} session",
-            "codename": result['window_alias'],
+            "message": f"Successfully created workspace '{workspace_name}' with {panes} pane(s)",
+            "workspace": workspace_name,
+            "workspace_id": workspace_id,
+            "window": result['window_alias'],
             "data": result
         }))
     except Exception as e:

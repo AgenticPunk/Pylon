@@ -244,6 +244,53 @@ def send_prompt(alias, prompt, no_enter, force, sender):
     # Replace literal \n with actual newlines
     prompt_text = prompt.replace('\\n', '\n')
     
+    # Parse sender information from message content if it starts with "from:"
+    # This handles orchestrator messages that include sender info
+    prompt_lines = prompt_text.split('\n', 1)
+    if prompt_lines[0].strip().lower().startswith('from:'):
+        # Extract sender from first line
+        from_line = prompt_lines[0].strip()
+        # Handle both "from:" and "From:" cases
+        colon_index = from_line.lower().index('from:') + 5
+        sender_info = from_line[colon_index:].strip()
+        
+        # Parse out the actual sender name and the rest of the message
+        # Look for patterns like "workspace_0 (orchestrator) - message" or "workspace_0 - message"
+        if ' - ' in sender_info:
+            parts = sender_info.split(' - ', 1)
+            sender_part = parts[0]
+            message_continuation = parts[1] if len(parts) > 1 else ''
+            
+            # Extract just the sender name (before parentheses if any)
+            if ' (' in sender_part:
+                actual_sender = sender_part.split(' (')[0].strip()
+            else:
+                actual_sender = sender_part.strip()
+        else:
+            # No dash separator, just extract sender
+            if ' (' in sender_info:
+                actual_sender = sender_info.split(' (')[0].strip()
+            else:
+                actual_sender = sender_info.strip()
+            message_continuation = ''
+        
+        # Use the extracted sender if no sender was explicitly provided
+        if not sender or sender == 'user':
+            sender = actual_sender
+        
+        # Reconstruct the message without the "from:" line
+        if message_continuation:
+            # If we extracted message continuation from the sender line, use it
+            if len(prompt_lines) > 1:
+                prompt_text = message_continuation + '\n' + prompt_lines[1]
+            else:
+                prompt_text = message_continuation
+        elif len(prompt_lines) > 1:
+            # No continuation from sender line, just use the rest
+            prompt_text = prompt_lines[1]
+        else:
+            prompt_text = ''
+    
     # If no sender specified, try to detect from environment or use 'user'
     if not sender:
         import os

@@ -12,14 +12,75 @@ from pylon.utils.team_roster import TeamRoster
 from pathlib import Path
 
 async def close_by_alias(connection, alias):
-    """Async function to close a pane or window by alias."""
+    """Async function to close a workspace, window, or agent by alias."""
     # Sync database before closing
     await sync_before_command(connection)
     
     manager = ITermManager()
     db = DatabaseManager()
     
-    # First check if it's a direct pane alias
+    # First check if it's a workspace
+    workspace_info = db.get_workspace_info(alias) if hasattr(db, 'get_workspace_info') else None
+    if workspace_info:
+        # Closing entire workspace - close all windows and agents
+        workspace_id = workspace_info['workspace_id']
+        
+        # Get all windows in workspace
+        windows = db.get_workspace_windows(workspace_id) if hasattr(db, 'get_workspace_windows') else []
+        
+        closed_items = {'windows': [], 'agents': []}
+        
+        for window in windows:
+            # Get panes for this window
+            panes = db.get_panes_by_window(window['alias'])
+            
+            # Close all panes
+            for pane in panes:
+                try:
+                    await manager.close_pane(connection, pane['pane_id'])
+                    db.mark_pane_closed(pane['alias'])
+                    closed_items['agents'].append(pane['alias'])
+                    
+                    # Record closure
+                    communication_history.record_agent_lifecycle(
+                        agent_name=pane['alias'],
+                        event_type='closed',
+                        workspace=alias,
+                        metadata={'closed_by': 'user', 'part_of_workspace_close': True}
+                    )
+                except:
+                    pass  # Pane might already be closed
+            
+            # Mark window closed
+            db.mark_window_closed(window['window_id'])
+            closed_items['windows'].append(window['alias'])
+        
+        # Mark workspace as closed
+        if hasattr(db, 'mark_workspace_closed'):
+            db.mark_workspace_closed(workspace_id)
+        
+        return {
+            "type": "workspace",
+            "alias": alias,
+            "workspace_id": workspace_id,
+            "closed_windows": closed_items['windows'],
+            "closed_agents": closed_items['agents']
+        }
+    
+    # Check if it's an orchestrator (ends with _0)
+    if alias.endswith('_0'):
+        # This is an orchestrator - check if workspace has other agents
+        workspace_name = alias[:-2]  # Remove '_0'
+        workspace_info = db.get_workspace_info(workspace_name) if hasattr(db, 'get_workspace_info') else None
+        
+        if workspace_info:
+            # Count agents in workspace
+            agents = db.get_workspace_agents(workspace_info['workspace_id']) if hasattr(db, 'get_workspace_agents') else []
+            if len(agents) > 1:
+                # Workspace has other agents - warn user
+                raise ValueError(f"Cannot close orchestrator {alias} while workspace has {len(agents)-1} other agent(s). Close the entire workspace '{workspace_name}' or individual agents first.")
+    
+    # Check if it's a direct pane alias
     pane_info = db.get_pane_by_alias(alias)
     if pane_info:
         # It's a pane alias
@@ -134,13 +195,18 @@ async def close_by_alias(connection, alias):
 @click.command()
 @click.argument('aliases', nargs=-1, required=True)
 def close(aliases):
-    """Close iTerm2 panes or windows by their aliases.
+    """Close agents, windows, or entire workspaces.
+    
+    The close command understands the workspace hierarchy:
+    - Close an entire workspace: All windows and agents within it
+    - Close a window: All agents within that window
+    - Close specific agents: Individual panes
     
     Examples:
-    - pylon close agent_0          # Close entire window
-    - pylon close agent_0_1        # Close specific pane
-    - pylon close agent_0 agent_1  # Close multiple windows
-    - pylon close frontend backend # Close multiple custom-named panes
+    - pylon close my_project       # Close entire workspace
+    - pylon close my_project_0     # Close orchestrator (warns if workspace has other agents)
+    - pylon close my_project_3     # Close specific agent
+    - pylon close my_project_window_1  # Close specific window
     """
     # Convert tuple to list for easier handling
     alias_list = list(aliases)

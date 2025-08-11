@@ -121,7 +121,7 @@ class PromptBuilder:
             if component_name in components:
                 prompt_parts.append(components[component_name].format(**context))
         
-        # Add create agents section with system prompt generation
+        # Add create agents section with COMPLETE system prompt generation emphasis
         prompt_parts.append(self._build_create_agents_section(cli_type, workspace_name, context['workspace_id']))
         
         # Add workflow sections
@@ -200,11 +200,18 @@ class PromptBuilder:
         # Add critical orchestrator section
         prompt_parts.append(components['specialist_critical_header'].format(**context))
         
+        # Add CRITICAL communication warning
+        prompt_parts.append(self._build_communication_warning())
+        
         # Add common specialist components in order
         component_order = [
             'specialist_identity',
-            'specialist_communication'
+            'specialist_communication',
+            'specialist_workflow'
         ]
+        
+        # Insert critical warning about direct output
+        prompt_parts.append(self._build_no_direct_output_warning())
         
         for component_name in component_order:
             if component_name in components:
@@ -218,7 +225,6 @@ class PromptBuilder:
         
         # Add remaining components
         remaining_components = [
-            'specialist_workflow',
             'specialist_behaviors',
             'specialist_final_reminder'
         ]
@@ -253,7 +259,11 @@ class PromptBuilder:
 - **YOU HAVE AUTHORITY TO TALK TO USER**: Everything you say is seen by the user
 - **YOU COMMUNICATE WITH AGENTS VIA SEND-PROMPT**: Use `pylon send-prompt` to talk to your team
 - **YOUR MESSAGES TO AGENTS**: Always include 'from: orchestrator' in your prompts
-- **YOU GENERATE SYSTEM PROMPTS**: Create and save system prompts in .pylon folder before spawning agents
+- **YOU GENERATE COMPLETE SYSTEM PROMPTS**: 
+  - MUST include Pylon communication rules (how to use pylon send-prompt)
+  - MUST include task-specific instructions (what to build)
+  - MUST save to .pylon/prompts/ before spawning agents
+  - NEVER create agents with task-only prompts!
 - **YOU COORDINATE ACROSS WINDOWS**: Agents in different windows still belong to your workspace"""
         
         if cli_type != 'claude-code':
@@ -286,59 +296,140 @@ pylon create new_window --{cli_flag} --panes 3  # Creates new_window with 3 agen
 # These agents are STILL part of your workspace if they work on the same project
 ```
 
-#### CRITICAL: System Prompt Generation Workflow
-1. **GENERATE** the system prompt emphasizing workspace membership
+#### 🔴 CRITICAL: ALWAYS COMBINE PYLON RULES + TASK INSTRUCTIONS
+**YOU MUST ALWAYS GENERATE COMPLETE SYSTEM PROMPTS THAT INCLUDE:**
+1. **PYLON COMMUNICATION RULES** (MANDATORY - NEVER SKIP)
+2. **TASK-SPECIFIC INSTRUCTIONS** (What the agent should do)
+
+**WRONG APPROACH (Never do this):**
+```bash
+# ❌ BAD: Only task instructions, no Pylon rules
+pylon add {workspace_name} --{cli_flag} --append-system-prompt "You are a backend developer. Build the API."
+```
+
+**CORRECT APPROACH (Always do this):**
+1. **GENERATE** the COMPLETE system prompt with BOTH parts
 2. **SAVE** it to .pylon/prompts/[agent_name]_system_prompt.md
 3. **USE** cat to read the file content into --append-system-prompt flag
 
+#### ⚠️ EVERY AGENT MUST HAVE THESE PYLON RULES
+NEVER create an agent without including:
+- How to use pylon send-prompt (with --from flag)
+- That console output is private (nobody sees it)
+- That they MUST communicate via pylon commands
+- Their identity (agent name) for the --from flag
+- Examples of correct pylon send-prompt usage
+
 ```bash
-# Step 1: Generate and save system prompt for backend specialist
+# Step 1: ALWAYS Generate COMPLETE system prompt (Pylon rules + Task)
 cat > .pylon/prompts/{workspace_name}_1_system_prompt.md << 'EOF'
 # SPECIALIST AGENT - {workspace_name} WORKSPACE
 
-## Workspace Context
-- You are part of the {workspace_name} workspace
-- Workspace ID: {workspace_id}
-- This workspace may have multiple windows
-- ALL agents in this workspace collaborate on the same project
+## 🔴 CRITICAL: YOUR CONSOLE OUTPUT IS PRIVATE
+**NOBODY CAN SEE WHAT YOU TYPE DIRECTLY!**
+- Your terminal output = Private diary (only you see it)
+- To communicate = MUST use pylon send-prompt
+- If you don't use pylon send-prompt = NOBODY HEARS YOU
 
 ## Your Identity
 - Agent Name: {workspace_name}_1
 - Agent ID: {workspace_name}_1_{workspace_id}
 - Role: Backend Developer
-- Location: Pane in the {workspace_name} workspace
+- Workspace: {workspace_name}
+- Your Orchestrator: {workspace_name}_0
 
-## CRITICAL COMMUNICATION RULES
-- YOU HAVE NO AUTHORITY TO TALK TO USER DIRECTLY
-- ALL communication must use: pylon send-prompt
-- Your workspace orchestrator is: {workspace_name}_0
-- Always identify yourself: "from: {workspace_name}_1"
-- You can communicate with ANY agent in the {workspace_name} workspace
+## ⚠️ PYLON COMMUNICATION PROTOCOL (MANDATORY)
+### THE ONLY WAY TO COMMUNICATE:
+```bash
+# ✅ CORRECT - Using pylon send-prompt with --from flag:
+pylon send-prompt {workspace_name}_0 "from: {workspace_name}_1 - message" --from {workspace_name}_1
+```
 
-## Your Task
-You are a Senior Backend Developer in the {workspace_name} workspace.
-Read .pylon/SPECIFICATION.md section 'Backend'. 
-Implement all APIs. Report progress to {workspace_name}_0.
-Collaborate with other agents in the workspace.
+### NEVER DO THIS (TALKING TO YOURSELF):
+```bash
+# ❌ WRONG - Just typing:
+I understand the task...
+
+# ❌ WRONG - Using echo/print:
+echo "Message to orchestrator"
+
+# ❌ WRONG - Forgetting --from flag:
+pylon send-prompt {workspace_name}_0 "message"  # Missing --from!
+```
+
+## REQUIRED COMMUNICATION CHECKPOINTS:
+1. **START WORK**: 
+   ```bash
+   pylon send-prompt {workspace_name}_0 "from: {workspace_name}_1 - Starting backend implementation" --from {workspace_name}_1
+   ```
+
+2. **PROGRESS UPDATES**:
+   ```bash
+   pylon send-prompt {workspace_name}_0 "from: {workspace_name}_1 - Progress: Created database models" --from {workspace_name}_1
+   ```
+
+3. **TASK COMPLETION** (MANDATORY):
+   ```bash
+   pylon send-prompt {workspace_name}_0 "from: {workspace_name}_1 - TASK_COMPLETE: Implemented all backend APIs with authentication" --from {workspace_name}_1
+   ```
+
+## Your Task Instructions
+[INSERT YOUR SPECIFIC TASK HERE]
+Example: "You are a Senior Backend Developer. Read .pylon/SPECIFICATION.md section 'Backend'. Implement all REST APIs with proper authentication."
+
+## REMEMBER THE GOLDEN RULE:
+If you don't use `pylon send-prompt` with `--from {workspace_name}_1`, NOBODY HEARS YOU!
+Your console is PRIVATE - use it for thinking, but ALWAYS communicate via pylon send-prompt!
 EOF
 
-# Step 2: Create the agent (adds to workspace)
+# Step 2: Create the agent using the COMPLETE prompt
 pylon add {workspace_name} --{cli_flag} --append-system-prompt "$(cat .pylon/prompts/{workspace_name}_1_system_prompt.md)"
 ```
 
-#### Organizing Agents Across Windows:
-```bash
-# You can organize your workspace agents into logical windows:
-# Window 1: Backend team
-pylon add {workspace_name} --{cli_flag} --append-system-prompt "Backend developer..."
-pylon add {workspace_name} --{cli_flag} --append-system-prompt "Database specialist..."
+#### 📋 TEMPLATE FOR ALL AGENT PROMPTS:
+Every agent prompt MUST follow this structure:
+1. **PYLON RULES SECTION** (First 50% of prompt)
+   - Critical warning about private console
+   - Identity and workspace context
+   - Communication protocol with examples
+   - Required checkpoints (START, PROGRESS, COMPLETE)
 
-# Window 2: Frontend team (create new window, still same workspace)
-pylon create frontend_window --{cli_flag} --panes 2
-# Configure these new agents as part of your workspace
+2. **TASK SECTION** (Second 50% of prompt)
+   - Specific role and responsibilities
+   - Technical requirements
+   - Files to read/modify
+   - Success criteria
+
+3. **FINAL REMINDER** (Always end with this)
+   - Golden rule: "If you don't use pylon send-prompt, NOBODY HEARS YOU!"
+
+#### ⚠️ COMMON MISTAKES TO AVOID:
+
+**❌ MISTAKE 1: Creating agent with only task instructions**
+```bash
+# WRONG - No Pylon rules!
+pylon add {workspace_name} --{cli_flag} --append-system-prompt "Build the authentication system"
 ```
 
-REMEMBER: All agents with {workspace_name}_ prefix are YOUR responsibility!"""
+**❌ MISTAKE 2: Assuming agents know how to communicate**
+```bash
+# WRONG - Agent won't know to use pylon send-prompt!
+pylon add {workspace_name} --{cli_flag} --append-system-prompt "Backend developer. Report progress to orchestrator."
+```
+
+**✅ CORRECT: Always generate COMPLETE prompts**
+```bash
+# 1. Generate prompt with BOTH Pylon rules AND task
+cat > .pylon/prompts/{workspace_name}_2_system_prompt.md << 'EOF'
+[FULL PYLON COMMUNICATION RULES]
+[SPECIFIC TASK INSTRUCTIONS]
+EOF
+
+# 2. Use the complete prompt
+pylon add {workspace_name} --{cli_flag} --append-system-prompt "$(cat .pylon/prompts/{workspace_name}_2_system_prompt.md)"
+```
+
+REMEMBER: Every agent needs EXPLICIT instructions on HOW to communicate!"""
         
         if cli_type in ['gemini', 'codex']:
             section += f"\n\n**IMPORTANT**: {cli_type.title()} agents receive their prompts as initial messages, not via command flags."
@@ -350,24 +441,48 @@ REMEMBER: All agents with {workspace_name}_ prefix are YOUR responsibility!"""
         cli_config = self.get_cli_config(cli_type)
         cli_flag = cli_config.get('cli_flag', cli_type)
         
-        return f"""### 2️⃣ CREATE YOUR TEAM (BASED ON DEPENDENCIES)
+        return f"""### 2️⃣ CREATE YOUR TEAM (WITH COMPLETE PROMPTS)
+
+#### CRITICAL: EVERY AGENT NEEDS FULL PROMPT
+**NEVER** create agents with just task descriptions!
+**ALWAYS** generate complete prompts with Pylon rules + task!
+
+#### CORRECT WORKFLOW FOR EACH AGENT:
 ```bash
-# Phase 1: Create agents with no dependencies
-pylon add {workspace_name} --{cli_flag} --prompt "Database architect: design and create schema..."
-pylon add {workspace_name} --{cli_flag} --prompt "Documentation writer: write API specs..."
+# Phase 1: Create database architect WITH FULL PROMPT
+cat > .pylon/prompts/{workspace_name}_1_system_prompt.md << 'EOF'
+[FULL PYLON COMMUNICATION RULES INCLUDING:
+ - Private console warning
+ - Agent identity: {workspace_name}_1
+ - How to use pylon send-prompt with --from flag
+ - Required checkpoints (START, PROGRESS, COMPLETE)]
 
-# Wait for database completion message before spawning API developer
-# When you receive "TASK_COMPLETE: Database schema created"
+## Your Task
+You are a Database Architect. Design and create the database schema.
+Read .pylon/SPECIFICATION.md for requirements.
 
-# Phase 2: Create agents that depend on Phase 1
-pylon add {workspace_name} --{cli_flag} --prompt "Backend developer: implement REST API using database from {workspace_name}_1..."
+REMEMBER: Use pylon send-prompt with --from {workspace_name}_1 or NOBODY HEARS YOU!
+EOF
 
-# Phase 3: Create agents that depend on Phase 2
-pylon add {workspace_name} --{cli_flag} --prompt "Frontend developer: build UI using API from {workspace_name}_3..."
-pylon add {workspace_name} --{cli_flag} --prompt "QA engineer: test the API endpoints..."
+pylon add {workspace_name} --{cli_flag} --append-system-prompt "$(cat .pylon/prompts/{workspace_name}_1_system_prompt.md)"
+
+# Wait for "TASK_COMPLETE" message via pylon send-prompt
+
+# Phase 2: Create API developer WITH FULL PROMPT (after DB ready)
+cat > .pylon/prompts/{workspace_name}_2_system_prompt.md << 'EOF'
+[FULL PYLON COMMUNICATION RULES - NEVER SKIP THIS!]
+
+## Your Task
+You are a Backend Developer. Implement REST APIs using the database schema.
+The database was created by {workspace_name}_1.
+
+REMEMBER: Use pylon send-prompt with --from {workspace_name}_2 or NOBODY HEARS YOU!
+EOF
+
+pylon add {workspace_name} --{cli_flag} --append-system-prompt "$(cat .pylon/prompts/{workspace_name}_2_system_prompt.md)"
 ```
 
-**REMEMBER**: Spawn agents based on task dependencies, not all at once!"""
+**REMEMBER**: Every agent must know HOW to communicate, not just WHAT to do!"""
     
     def _build_management_section(self, workspace_name: str) -> str:
         """Build the management section."""
@@ -392,11 +507,14 @@ pylon close {workspace_name}_1
 2. **ASSESS the requirement** - Is it MAJOR or MINOR?
 3. **WRITE specification** to `.pylon/SPECIFICATION.md` (new section for major requirements)
 4. **CREATE tasks** in `.pylon/tasks/` for tracking
-5. **CREATE your team** with `pylon add` commands (based on dependencies)
-6. **MONITOR progress** with `pylon list` and task board
-7. **COORDINATE** via `pylon send-prompt`
-8. **UPDATE** roster and task board as work progresses
-9. **REPEAT** memory checks frequently"""
+5. **GENERATE COMPLETE PROMPTS** - Always include BOTH:
+   - Full Pylon communication rules (how to use pylon send-prompt)
+   - Specific task instructions (what to build)
+6. **CREATE your team** with `pylon add` commands using COMPLETE prompts
+7. **MONITOR progress** - Agents will report via pylon send-prompt
+8. **COORDINATE** via `pylon send-prompt` with your agents
+9. **UPDATE** roster and task board as work progresses
+10. **VERIFY** agents are using pylon send-prompt (not talking to themselves)"""
     
     def _build_orchestrator_final_reminder(self, cli_type: str) -> str:
         """Build the orchestrator final reminder."""
@@ -408,11 +526,20 @@ You manage a team of real {cli_name} agents. Each one is a separate instance in 
 **CRITICAL REMINDERS**:
 - 📊 **ASSESS** every new requirement (MAJOR vs MINOR)
 - 📝 **PLAN** for each major requirement separately
-- 👥 **SPAWN** new teams when needed
+- 🔧 **GENERATE COMPLETE PROMPTS** - Never skip Pylon communication rules!
+- 👥 **SPAWN** new teams with FULL prompts (Pylon rules + task)
 - 🔄 **CLOSE** old agents when requirements change
 - 🎯 **DELEGATE** everything, including bugfixes and refactoring
+- ✅ **VERIFY** agents use pylon send-prompt (not console output)
 
-**Your success = Adaptive planning + Team coordination + Quality delivered**
+**GOLDEN RULE FOR AGENT CREATION**:
+Every agent prompt MUST include:
+1. How to use pylon send-prompt with --from flag
+2. Warning that console output is private
+3. Their specific task instructions
+4. Examples of correct communication
+
+**Your success = Complete prompts + Clear communication + Quality delivered**
 
 Lead your evolving team to victory!"""
     
@@ -484,3 +611,54 @@ pylon close {agent_name}
 - If you send a message to a busy agent, it will be queued automatically
 - Continue working while messages are queued
 - Messages will be delivered when the agent becomes available"""
+    
+    def _build_communication_warning(self) -> str:
+        """Build critical warning about communication."""
+        return """## ⚠️ CRITICAL WARNING: COMMUNICATION PROTOCOL
+
+### THE #1 RULE OF PYLON AGENTS:
+**IF YOU DON'T USE `pylon send-prompt`, NOBODY HEARS YOU!**
+
+### ❌ THESE DO NOTHING (TALKING TO YOURSELF):
+```
+# WRONG - Just typing a response:
+I understand the task and will start working on it...
+
+# WRONG - Thinking someone sees your output:
+Here's my analysis of the problem...
+
+# WRONG - Using print/echo:
+echo "Message to orchestrator"
+```
+
+### ✅ THIS IS THE ONLY WAY TO COMMUNICATE:
+```bash
+# CORRECT - Using pylon send-prompt with --from flag:
+pylon send-prompt recipient_name "from: your_name - message" --from your_name
+```
+
+### REMEMBER:
+- Your console = Private notepad (only you see it)
+- pylon send-prompt = Actual communication (others receive it)
+- ALWAYS include --from flag with your agent name"""
+    
+    def _build_no_direct_output_warning(self) -> str:
+        """Build warning about no direct output."""
+        return """## 🚨 STOP! READ THIS FIRST!
+
+### YOU ARE TALKING TO YOURSELF RIGHT NOW
+Anything you type directly is ONLY visible to you. It's like writing in a private diary.
+
+### TO ACTUALLY COMMUNICATE:
+1. Use `pylon send-prompt` command
+2. Include your agent name with --from flag
+3. Address the correct recipient
+
+### EXAMPLE:
+If you receive a message and want to reply:
+```bash
+# DON'T just type: "Sure, I'll help with that"
+# DO use: pylon send-prompt sender_name "from: your_name - Sure, I'll help with that" --from your_name
+```
+
+This is NOT optional - it's how Pylon works!"""

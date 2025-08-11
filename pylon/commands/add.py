@@ -204,7 +204,7 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
     }
 
 @click.command()
-@click.argument('window_alias')
+@click.argument('workspace')
 @click.option('--claude-code', is_flag=True, help='Add Claude Code pane')
 @click.option('--gemini', is_flag=True, help='Add Gemini pane')
 @click.option('--codex', is_flag=True, help='Add Codex pane')
@@ -215,7 +215,7 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
 @click.option('--max-hours', default=0.0, type=float, help='Maximum hours for watch mode (0 for infinite, supports decimals like 0.5)')
 @click.option('--append-system-prompt', help='Append additional text to the Claude Code system prompt')
 @click.option('--model', help='Specify model for Claude Code (opus, sonnet, haiku) - uses default if not specified')
-def add(window_alias, claude_code, gemini, codex, command, prompt, watch, max_turns, max_hours, append_system_prompt, model):
+def add(workspace, claude_code, gemini, codex, command, prompt, watch, max_turns, max_hours, append_system_prompt, model):
     """Add a new pane to an existing window."""
     # Validate session flags
     is_valid, error_msg = SessionBuilder.validate_session_flags(claude_code, gemini, codex)
@@ -236,23 +236,60 @@ def add(window_alias, claude_code, gemini, codex, command, prompt, watch, max_tu
     # Determine session type
     session_type = SessionBuilder.get_session_type(claude_code, gemini, codex, command)
     
+    # Import layout manager and database
+    from pylon.utils.layout_manager import LayoutManager
+    from pylon.utils.db_manager import DatabaseManager
+    
+    db = DatabaseManager()
+    
+    # Get workspace info or handle legacy window
+    workspace_info = db.get_workspace_info(workspace)
+    if not workspace_info:
+        # Check if this is actually an existing window (legacy support)
+        window_info = db.get_window_by_alias(workspace)
+        if window_info:
+            # It's a legacy window - treat it as both workspace and window
+            import uuid
+            workspace_id = str(uuid.uuid4())[:8]
+            workspace_info = {
+                'workspace_id': workspace_id,
+                'workspace_name': workspace
+            }
+            # Create workspace entry for this legacy window
+            db.create_or_get_workspace(workspace, workspace_id)
+            target_window = workspace
+        else:
+            print(json.dumps({
+                "status": "error",
+                "message": f"Workspace '{workspace}' not found. Create it first with 'pylon create {workspace}'"
+            }))
+            sys.exit(1)
+    else:
+        # Determine which window to add to
+        target_window, should_create_new = LayoutManager.get_workspace_window_for_new_agent(workspace)
+        
+        if should_create_new:
+            # All existing windows are full
+            print(json.dumps({
+                "status": "error",
+                "message": f"Maximum agents (10) reached in current window. Please create a new window for workspace '{workspace}'"
+            }))
+            sys.exit(1)
+    
+    workspace_id = workspace_info['workspace_id']
+    
     # Build command with system prompt
     if not command:
-        agent_name = SessionBuilder.get_agent_name_for_add(window_alias)
+        agent_name = SessionBuilder.get_agent_name_for_add(target_window)
         
         # Check if this is being called by an orchestrator (no append_system_prompt means orchestrator is creating specialist)
         is_specialist = not append_system_prompt
-        
-        # Get workspace_id from database
-        from pylon.utils.db_manager import DatabaseManager
-        db = DatabaseManager()
-        workspace_id = db.get_workspace_id(window_alias)
         
         result = SessionBuilder.build_command(
             session_type=session_type,
             custom_command=command,
             append_system_prompt=append_system_prompt,
-            workspace_name=window_alias,
+            workspace_name=workspace,
             agent_name=agent_name,
             is_specialist=is_specialist,
             model=model,
@@ -269,7 +306,7 @@ def add(window_alias, claude_code, gemini, codex, command, prompt, watch, max_tu
     # Output initial status
     print(json.dumps({
         "status": "starting",
-        "message": f"Adding {session_type} pane to {window_alias}" + (" with watch enabled" if watch and session_type == 'claude-code' else "")
+        "message": f"Adding {session_type} agent to workspace '{workspace}' (window: {target_window})" + (" with watch enabled" if watch and session_type == 'claude-code' else "")
     }))
     sys.stdout.flush()
     
@@ -281,7 +318,7 @@ def add(window_alias, claude_code, gemini, codex, command, prompt, watch, max_tu
         sessions = db.get_active_sessions()
         working_dir = None
         for session in sessions:
-            if session['alias'] == window_alias and session['panes']:
+            if session['alias'] == target_window and session['panes']:
                 working_dir = session['panes'][0]['pwd']
                 break
         setup_claude_hooks(working_dir)
@@ -290,14 +327,14 @@ def add(window_alias, claude_code, gemini, codex, command, prompt, watch, max_tu
     result = None
     async def run(connection):
         nonlocal result
-        result = await add_pane_to_window(connection, window_alias, session_type, command, initial_prompt=prompt, watch=watch)
+        result = await add_pane_to_window(connection, target_window, session_type, command, initial_prompt=prompt, watch=watch)
     
     try:
         iterm2.run_until_complete(run)
         # Output success
         print(json.dumps({
             "status": "success",
-            "message": f"Successfully added pane to {window_alias}",
+            "message": f"Successfully added agent to workspace '{workspace}' (window: {target_window})",
             "data": result
         }))
     except ValueError as e:

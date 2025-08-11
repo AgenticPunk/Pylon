@@ -124,6 +124,22 @@ class DatabaseManager:
     def create_or_get_workspace(self, workspace_name: str, workspace_id: str) -> str:
         """Create or get a workspace."""
         with sqlite3.connect(self.db_path) as conn:
+            # Check if workspaces table exists
+            cursor = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='workspaces'")
+            if not cursor.fetchone():
+                # Create the workspaces table
+                conn.execute('''
+                    CREATE TABLE workspaces (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        workspace_id TEXT UNIQUE NOT NULL,
+                        workspace_name TEXT UNIQUE NOT NULL,
+                        orchestrator_agent TEXT,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        status TEXT DEFAULT 'active'
+                    )
+                ''')
+                conn.commit()
+            
             # Check if workspace exists
             existing = conn.execute(
                 "SELECT workspace_id FROM workspaces WHERE workspace_name = ? AND status = 'active'",
@@ -142,6 +158,16 @@ class DatabaseManager:
     
     def create_window(self, window_id: str, custom_alias: Optional[str] = None, workspace_id: Optional[str] = None, workspace_name: Optional[str] = None) -> str:
         """Create a new window record and return its alias."""
+        # Ensure columns exist (migration)
+        with sqlite3.connect(self.db_path) as conn:
+            cursor = conn.execute("PRAGMA table_info(windows)")
+            columns = [row[1] for row in cursor.fetchall()]
+            
+            if 'workspace_id' not in columns:
+                conn.execute('ALTER TABLE windows ADD COLUMN workspace_id TEXT')
+            if 'workspace_name' not in columns:
+                conn.execute('ALTER TABLE windows ADD COLUMN workspace_name TEXT')
+            conn.commit()
         with sqlite3.connect(self.db_path) as conn:
             if custom_alias:
                 # Check if custom alias already exists and is active
@@ -206,15 +232,29 @@ class DatabaseManager:
     def get_workspace_id(self, window_alias: str) -> Optional[str]:
         """Get the workspace ID for a window."""
         with sqlite3.connect(self.db_path) as conn:
+            # First ensure the column exists (migration)
+            cursor = conn.execute("PRAGMA table_info(windows)")
+            columns = [row[1] for row in cursor.fetchall()]
+            
+            if 'workspace_id' not in columns:
+                # Add the column if it doesn't exist
+                conn.execute('ALTER TABLE windows ADD COLUMN workspace_id TEXT')
+                conn.commit()
+            
             result = conn.execute(
                 "SELECT workspace_id FROM windows WHERE alias = ? AND status = 'active'",
                 (window_alias,)
             ).fetchone()
-            return result[0] if result else None
+            return result[0] if result and result[0] else None
     
     def get_workspace_info(self, workspace_name: str) -> Optional[Dict]:
         """Get workspace information."""
         with sqlite3.connect(self.db_path) as conn:
+            # Check if workspaces table exists
+            cursor = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='workspaces'")
+            if not cursor.fetchone():
+                return None
+            
             conn.row_factory = sqlite3.Row
             result = conn.execute(
                 "SELECT * FROM workspaces WHERE workspace_name = ? AND status = 'active'",
@@ -231,6 +271,36 @@ class DatabaseManager:
                 (workspace_id,)
             ).fetchall()
             return [dict(row) for row in results]
+    
+    def get_panes_by_window(self, window_alias: str) -> List[Dict]:
+        """Get all panes in a window."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            
+            # Get window_id first
+            window_info = conn.execute(
+                "SELECT window_id FROM windows WHERE alias = ? AND status = 'active'",
+                (window_alias,)
+            ).fetchone()
+            
+            if not window_info:
+                return []
+            
+            results = conn.execute(
+                "SELECT * FROM panes WHERE window_id = ? ORDER BY pane_index",
+                (window_info['window_id'],)
+            ).fetchall()
+            return [dict(row) for row in results]
+    
+    def get_window_by_id(self, window_id: str) -> Optional[Dict]:
+        """Get window info by window_id."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            result = conn.execute(
+                "SELECT * FROM windows WHERE window_id = ? AND status = 'active'",
+                (window_id,)
+            ).fetchone()
+            return dict(result) if result else None
     
     def get_workspace_agents(self, workspace_id: str) -> List[Dict]:
         """Get all agents (panes) in a workspace across all windows."""
@@ -434,3 +504,71 @@ class DatabaseManager:
                 (alias,)
             ).fetchone()
             return result[0] if result else 0
+    
+    def get_active_workspaces(self) -> List[Dict]:
+        """Get all active workspaces with their windows and agents."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            
+            # Check if workspaces table exists
+            cursor = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='workspaces'")
+            if not cursor.fetchone():
+                # Workspaces table doesn't exist yet
+                return []
+            
+            # Get all active workspaces
+            workspaces = conn.execute(
+                "SELECT * FROM workspaces WHERE status = 'active'"
+            ).fetchall()
+            
+            result = []
+            for ws in workspaces:
+                ws_dict = dict(ws)
+                # Add 'workspace' key for consistency
+                ws_dict['workspace'] = ws_dict.get('workspace_name')
+                
+                # Get windows for this workspace
+                windows = conn.execute(
+                    "SELECT * FROM windows WHERE workspace_id = ? AND status = 'active'",
+                    (ws['workspace_id'],)
+                ).fetchall()
+                
+                ws_dict['windows'] = {}
+                
+                for window in windows:
+                    window_dict = dict(window)
+                    
+                    # Get panes (agents) for this window
+                    panes = conn.execute(
+                        "SELECT * FROM panes WHERE window_id = ? AND status = 'active' ORDER BY pane_index",
+                        (window['window_id'],)
+                    ).fetchall()
+                    
+                    window_dict['agents'] = []
+                    for pane in panes:
+                        # Convert Row to dict for easier access
+                        pane_dict = dict(pane)
+                        agent_info = {
+                            'name': pane_dict['alias'],
+                            'role': 'orchestrator' if pane_dict['alias'].endswith('_0') else 'agent',
+                            'pane_id': pane_dict['pane_id'],
+                            'command': pane_dict['command'],
+                            'pwd': pane_dict['pwd'],
+                            'watch': bool(pane_dict.get('watch_enabled', False)),
+                            'pane_index': pane_dict['pane_index']
+                        }
+                        window_dict['agents'].append(agent_info)
+                    
+                    ws_dict['windows'][window['alias']] = window_dict
+                
+                result.append(ws_dict)
+            
+            return result
+    
+    def mark_workspace_closed(self, workspace_id: str):
+        """Mark a workspace as closed."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                "UPDATE workspaces SET status = 'closed' WHERE workspace_id = ?",
+                (workspace_id,)
+            )
