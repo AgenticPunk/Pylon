@@ -378,32 +378,33 @@ pylon send-prompt {workspace_name}_0 "message"  # Missing --from!
    ```
 
 ## Your Private Agent Directory
-Your private workspace is located at: `.pylon/agents/{workspace_name}_1_{workspace_id}/`
+You have your own private folder at: `.pylon/agents/{workspace_name}_1_{workspace_id}/`
 
-### Directory Structure:
-- `.pylon/agents/{workspace_name}_1_{workspace_id}/memory/` - Your private memory and notes
-- `.pylon/agents/{workspace_name}_1_{workspace_id}/workspace/` - Your working files and temp scripts
-- `.pylon/agents/{workspace_name}_1_{workspace_id}/tests/` - Your test scripts and test data
-- `.pylon/agents/{workspace_name}_1_{workspace_id}/outputs/` - Your generated outputs
-- `.pylon/agents/{workspace_name}_1_{workspace_id}/logs/` - Your activity logs
-- `.pylon/agents/{workspace_name}_1_{workspace_id}/context/` - Your saved context and state
+This is YOUR space - organize it however you want:
+- Create any files or folders you need
+- Save notes, scripts, test files, outputs, whatever you want
+- Keep it organized or messy - it's entirely up to you
+- This directory is private to you alone
 
-### HOW TO USE YOUR PRIVATE DIRECTORY:
+### Example Usage (but do it YOUR way):
 ```bash
-# Write private notes that only you need
-cat > .pylon/agents/{workspace_name}_1_{workspace_id}/memory/implementation_notes.md << 'EOF'
-My implementation plan and TODOs...
-EOF
+# Save notes
+echo "TODO: implement error handling" >> .pylon/agents/{workspace_name}_1_{workspace_id}/notes.txt
 
-# Create test scripts in your workspace
-cat > .pylon/agents/{workspace_name}_1_{workspace_id}/workspace/test_api.py << 'EOF'
-# Test script for API validation
+# Create test scripts
+cat > .pylon/agents/{workspace_name}_1_{workspace_id}/test_api.py << 'EOF'
+#!/usr/bin/env python3
+# My test script
 import requests
 ...
 EOF
 
-# Save outputs for later reference
-cp output.json .pylon/agents/{workspace_name}_1_{workspace_id}/outputs/
+# Save outputs
+cp results.json .pylon/agents/{workspace_name}_1_{workspace_id}/
+
+# Organize however you want
+mkdir -p .pylon/agents/{workspace_name}_1_{workspace_id}/my_tests
+mkdir -p .pylon/agents/{workspace_name}_1_{workspace_id}/temp_work
 ```
 
 ## Your Task Instructions
@@ -642,16 +643,14 @@ pylon send-prompt {workspace_name}_2 "from: {agent_name} - Need help with databa
 pylon send-prompt {workspace_name}_3 "from: {agent_name} - The API is ready for testing" --from {agent_name}
 ```
 
-### Manage Your Private Directory
+### Use Your Private Directory
 ```bash
-# Go to your workspace
+# Go to your directory
 cd .pylon/agents/{agent_name}_{workspace_id}/
 
-# Save your work
-cp important_file.py .pylon/agents/{agent_name}_{workspace_id}/outputs/
-
-# Write notes
-echo "Important discovery" >> .pylon/agents/{agent_name}_{workspace_id}/memory/notes.md
+# Save whatever you want
+cp important_file.py .pylon/agents/{agent_name}_{workspace_id}/
+echo "Important note" >> .pylon/agents/{agent_name}_{workspace_id}/notes.txt
 ```
 
 ### Check Active Agents
@@ -724,76 +723,37 @@ This is NOT optional - it's how Pylon works!"""
     
     def _build_agent_directory_section(self, agent_id: str, agent_name: str) -> str:
         """Build the agent private directory section."""
-        return f"""## 📁 Your Private Agent Directory
+        return f"""## 📁 Your Private Directory
 
-### YOUR WORKSPACE IS ORGANIZED!
-You have a private directory for all your work: `.pylon/agents/{agent_id}/`
+### YOUR OWN SPACE
+You have a private folder at: `.pylon/agents/{agent_id}/`
 
-### Directory Structure:
-```
-.pylon/agents/{agent_id}/
-├── memory/       # Your private notes and memory
-├── workspace/    # Your working files and temp scripts  
-├── tests/        # Your test scripts and test data
-├── outputs/      # Your generated outputs and artifacts
-├── logs/         # Your activity logs
-└── context/      # Your saved context and state
-```
+### USE IT HOWEVER YOU WANT
+This is YOUR directory. Organize it any way that works for you:
+- Throw everything in the root, or create subdirectories
+- Keep notes, scripts, test files, outputs, whatever
+- Stay organized or be messy - it's your choice
+- Only you can see and access this directory
 
-### USE YOUR DIRECTORY FOR:
-
-#### 1. Private Memory and Notes
-```bash
-# Save implementation notes only you need
-cat > .pylon/agents/{agent_id}/memory/my_notes.md << 'EOF'
-TODO:
-- [ ] Implement authentication
-- [ ] Add validation
-- [ ] Write tests
-EOF
-```
-
-#### 2. Test Scripts and Experiments  
-```bash
-# Create test scripts in YOUR workspace
-cat > .pylon/agents/{agent_id}/workspace/test_feature.py << 'EOF'
-#!/usr/bin/env python3
-# My test implementation
-import sys
-# ... test code ...
-EOF
-
-# Run tests from your directory
-python .pylon/agents/{agent_id}/workspace/test_feature.py
-```
-
-#### 3. Temporary Files and Outputs
-```bash
-# Generate outputs in YOUR directory
-python script.py > .pylon/agents/{agent_id}/outputs/results.json
-
-# Process data in YOUR workspace
-grep ERROR logs.txt > .pylon/agents/{agent_id}/workspace/errors.txt
-```
-
-### KEEP THE PROJECT CLEAN:
-- ✅ Use YOUR directory for ALL temporary work
-- ✅ Store test scripts in YOUR tests/ folder
-- ✅ Keep notes in YOUR memory/ folder
-- ❌ DON'T clutter the main project with temp files
-- ❌ DON'T create test files in the project root
-- ❌ DON'T mix your work with other agents' work
-
-### Quick Access Commands:
+### Examples (but do it YOUR way):
 ```bash
 # Go to your directory
-cd .pylon/agents/{agent_id}
+cd .pylon/agents/{agent_id}/
 
-# List your files
-ls -la .pylon/agents/{agent_id}/
+# Save whatever you want
+echo "my thoughts" > .pylon/agents/{agent_id}/notes.txt
+cp test.py .pylon/agents/{agent_id}/
+python script.py > .pylon/agents/{agent_id}/output.json
 
-# Read your notes
-cat .pylon/agents/{agent_id}/memory/*.md
+# Organize if you want to
+mkdir .pylon/agents/{agent_id}/tests
+mkdir .pylon/agents/{agent_id}/temp
+# Or don't - it's up to you!
 ```
 
-**Remember**: This is YOUR private workspace. Other agents have their own directories."""
+### KEEP THE MAIN PROJECT CLEAN
+- ✅ Use YOUR directory for temporary work and experiments
+- ❌ DON'T clutter the main project with test files
+- ❌ DON'T leave temporary files in the project root
+
+**Remember**: This is YOUR space. Other agents have their own directories."""

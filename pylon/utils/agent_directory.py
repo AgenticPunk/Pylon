@@ -26,7 +26,7 @@ class AgentDirectoryManager:
     
     def create_agent_directory(self, agent_id: str, agent_name: str, 
                              role: str = "specialist", metadata: Optional[Dict] = None) -> Path:
-        """Create a private directory for an agent with standard structure.
+        """Create a private directory for an agent - just a simple folder.
         
         Args:
             agent_id: Unique agent identifier (e.g., 'workspace_1_uuid')
@@ -37,22 +37,9 @@ class AgentDirectoryManager:
         Returns:
             Path to the created agent directory
         """
-        # Create agent's private directory
+        # Create agent's private directory - just a simple folder
         agent_dir = self.agents_dir / agent_id
         agent_dir.mkdir(parents=True, exist_ok=True)
-        
-        # Create standard subdirectories
-        subdirs = [
-            'memory',      # For agent's private memory files
-            'workspace',   # For agent's working files and temp scripts
-            'tests',       # For test scripts
-            'outputs',     # For generated outputs
-            'logs',        # For agent's logs
-            'context'      # For context and state files
-        ]
-        
-        for subdir in subdirs:
-            (agent_dir / subdir).mkdir(exist_ok=True)
         
         # Create agent info file
         agent_info = {
@@ -64,14 +51,16 @@ class AgentDirectoryManager:
             'metadata': metadata or {}
         }
         
-        info_file = agent_dir / 'agent_info.json'
+        info_file = agent_dir / '.agent_info.json'  # Hidden file
         with open(info_file, 'w') as f:
             json.dump(agent_info, f, indent=2)
         
-        # Create initial memory file
-        memory_file = agent_dir / 'memory' / 'README.md'
-        with open(memory_file, 'w') as f:
-            f.write(f"""# Agent {agent_name} Private Memory
+        # Create a simple README
+        readme_file = agent_dir / 'README.md'
+        with open(readme_file, 'w') as f:
+            f.write(f"""# {agent_name} Private Directory
+
+This is your private workspace. Use it however you want.
 
 ## Agent Information
 - **ID**: {agent_id}
@@ -79,39 +68,12 @@ class AgentDirectoryManager:
 - **Role**: {role}
 - **Created**: {agent_info['created_at']}
 
-## Purpose
-This directory contains private memory and working files for agent {agent_name}.
-
-## Directory Structure
-- `memory/` - Private memory files and notes
-- `workspace/` - Working files and temporary scripts
-- `tests/` - Test scripts and test data
-- `outputs/` - Generated outputs and artifacts
-- `logs/` - Agent activity logs
-- `context/` - Saved context and state
-
-## Usage
-- Write important discoveries here that only you need to remember
-- Keep implementation notes and TODOs
-- Store intermediate results and calculations
-- Save useful code snippets for reuse
-""")
-        
-        # Create a workspace README
-        workspace_readme = agent_dir / 'workspace' / 'README.md'
-        with open(workspace_readme, 'w') as f:
-            f.write(f"""# {agent_name} Workspace
-
-This is your private workspace for temporary files, scripts, and experiments.
-
-## Guidelines
-- Create test scripts here before implementing
-- Store temporary calculations and data
-- Keep work-in-progress code
-- Organize by task or feature
-
-## Note
-Files in this directory are private to {agent_name} and not shared with other agents.
+## This is YOUR space
+Organize it however works best for you:
+- Create any files or folders you need
+- Save notes, scripts, outputs, or anything else
+- Keep it organized or messy - it's up to you
+- This directory is private to you and not shared with other agents
 """)
         
         return agent_dir
@@ -140,7 +102,7 @@ Files in this directory are private to {agent_name} and not shared with other ag
         
         for agent_dir in self.agents_dir.iterdir():
             if agent_dir.is_dir():
-                info_file = agent_dir / 'agent_info.json'
+                info_file = agent_dir / '.agent_info.json'  # Hidden file
                 if info_file.exists():
                     with open(info_file, 'r') as f:
                         agent_info = json.load(f)
@@ -206,33 +168,16 @@ Files in this directory are private to {agent_name} and not shared with other ag
             shutil.rmtree(agent_dir)
             return True
     
-    def get_agent_memory_path(self, agent_id: str) -> Optional[Path]:
-        """Get the memory directory path for an agent.
+    def get_agent_path(self, agent_id: str) -> Optional[Path]:
+        """Get the agent's private directory path.
         
         Args:
             agent_id: The agent's unique identifier
             
         Returns:
-            Path to memory directory if it exists
+            Path to agent directory if it exists
         """
-        agent_dir = self.get_agent_directory(agent_id)
-        if agent_dir:
-            return agent_dir / 'memory'
-        return None
-    
-    def get_agent_workspace_path(self, agent_id: str) -> Optional[Path]:
-        """Get the workspace directory path for an agent.
-        
-        Args:
-            agent_id: The agent's unique identifier
-            
-        Returns:
-            Path to workspace directory if it exists
-        """
-        agent_dir = self.get_agent_directory(agent_id)
-        if agent_dir:
-            return agent_dir / 'workspace'
-        return None
+        return self.get_agent_directory(agent_id)
     
     def write_agent_log(self, agent_id: str, message: str, log_type: str = "info"):
         """Write to an agent's log file.
@@ -246,7 +191,8 @@ Files in this directory are private to {agent_name} and not shared with other ag
         if not agent_dir:
             return
         
-        log_file = agent_dir / 'logs' / f"{datetime.now().strftime('%Y%m%d')}.log"
+        # Agent can create their own log file if they want
+        log_file = agent_dir / '.activity.log'  # Hidden log file
         timestamp = datetime.now().isoformat()
         
         with open(log_file, 'a') as f:
