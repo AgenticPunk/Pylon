@@ -78,12 +78,8 @@ class DatabaseManager:
                 CREATE INDEX IF NOT EXISTS idx_panes_alias ON panes(alias)
             ''')
             
-            conn.execute('''
-                CREATE INDEX IF NOT EXISTS idx_panes_human_alias ON panes(human_alias)
-            ''')
-            
             # Add migration for existing databases
-            # Check if watch_enabled column exists
+            # Check if columns exist and add them if needed
             cursor = conn.execute("PRAGMA table_info(panes)")
             columns = [row[1] for row in cursor.fetchall()]
             
@@ -116,6 +112,11 @@ class DatabaseManager:
             
             if 'role_description' not in columns:
                 conn.execute('ALTER TABLE panes ADD COLUMN role_description TEXT')
+            
+            # Create index for human_alias after ensuring the column exists
+            conn.execute('''
+                CREATE INDEX IF NOT EXISTS idx_panes_human_alias ON panes(human_alias)
+            ''')
     
     def get_next_window_number(self) -> int:
         """Get the next available window number for alias."""
