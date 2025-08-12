@@ -226,11 +226,14 @@ To: {alias}
 @click.option('--no-enter', is_flag=True, help='Do not send ENTER key after text')
 @click.option('--force', is_flag=True, help='Force send even if session is busy (bypass queue)')
 @click.option('--from', 'sender', help='Specify sender name for message header')
-def send_prompt(alias, prompt, no_enter, force, sender):
+@click.option('--to', 'recipients', help='Comma-separated list of recipients (overrides ALIAS argument)')
+def send_prompt(alias, prompt, no_enter, force, sender, recipients):
     """Send prompt text to specific iTerm2 session(s) with smart queueing.
     
     ALIAS can be a window alias (sends to all panes) or a specific pane alias.
     PROMPT is the text to send to the session(s).
+    
+    Use --to for multiple recipients: --to "orchestrator,backend-developer,frontend-developer"
     
     Messages to busy sessions are automatically queued unless --force is used.
     
@@ -294,10 +297,42 @@ def send_prompt(alias, prompt, no_enter, force, sender):
         # Check if we're being called from a Pylon session
         sender = os.environ.get('PYLON_SESSION_NAME', 'user')
     
-    result = None
-    async def run(connection):
-        nonlocal result
-        result = await send_prompt_to_session(connection, alias, prompt_text, no_enter, force, sender)
+    # Determine recipients
+    target_aliases = []
+    if recipients:
+        # Parse comma-separated recipients
+        target_aliases = [r.strip() for r in recipients.split(',') if r.strip()]
+    else:
+        # Use the single alias argument
+        target_aliases = [alias]
+    
+    # Send to all recipients
+    all_results = []
+    total_sent = 0
+    total_queued = 0
+    failed_recipients = []
+    
+    async def run_multi(connection):
+        nonlocal all_results, total_sent, total_queued, failed_recipients
+        
+        for target_alias in target_aliases:
+            try:
+                result = await send_prompt_to_session(connection, target_alias, prompt_text, no_enter, force, sender)
+                all_results.append({
+                    'recipient': target_alias,
+                    'status': 'success',
+                    'sent': result['sessions_sent'],
+                    'queued': result['sessions_queued']
+                })
+                total_sent += result['sessions_sent']
+                total_queued += result['sessions_queued']
+            except ValueError as e:
+                all_results.append({
+                    'recipient': target_alias,
+                    'status': 'error',
+                    'error': str(e)
+                })
+                failed_recipients.append(target_alias)
     
     try:
         # Set a timeout for the async operation to prevent hanging
@@ -310,21 +345,54 @@ def send_prompt(alias, prompt, no_enter, force, sender):
             }))
             sys.exit(1)
         
-        # Set a 5-second timeout for the command
+        # Set a 10-second timeout for multiple recipients
         signal.signal(signal.SIGALRM, timeout_handler)
-        signal.alarm(5)
+        signal.alarm(10)
         
         try:
-            iterm2.run_until_complete(run)
+            iterm2.run_until_complete(run_multi)
         finally:
             # Cancel the alarm
             signal.alarm(0)
         
-        print(json.dumps({
-            "status": "success",
-            "message": f"Sent prompt to {result['sessions_sent']} session(s)",
-            "data": result
-        }))
+        # Format output based on results
+        if len(target_aliases) == 1:
+            # Single recipient - original format
+            if failed_recipients:
+                print(json.dumps({
+                    "status": "error",
+                    "message": all_results[0]['error']
+                }))
+                sys.exit(1)
+            else:
+                print(json.dumps({
+                    "status": "success",
+                    "message": f"Sent prompt to {total_sent} session(s)",
+                    "data": {
+                        "sessions_sent": total_sent,
+                        "sessions_queued": total_queued,
+                        "alias": target_aliases[0],
+                        "status": "queued" if total_queued > 0 else "sent"
+                    }
+                }))
+        else:
+            # Multiple recipients - detailed format
+            status = "partial" if failed_recipients else "success"
+            print(json.dumps({
+                "status": status,
+                "message": f"Sent to {len(target_aliases) - len(failed_recipients)}/{len(target_aliases)} recipients",
+                "summary": {
+                    "total_recipients": len(target_aliases),
+                    "successful": len(target_aliases) - len(failed_recipients),
+                    "failed": len(failed_recipients),
+                    "sessions_sent": total_sent,
+                    "sessions_queued": total_queued
+                },
+                "details": all_results
+            }))
+            if failed_recipients:
+                sys.exit(1)
+                
     except ValueError as e:
         print(json.dumps({
             "status": "error",

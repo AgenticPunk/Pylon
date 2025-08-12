@@ -82,10 +82,16 @@ class PromptBuilder:
             workspace_id = str(uuid.uuid4())[:8]
         
         # Prepare context for formatting
+        # Get human alias for orchestrator (always 'orchestrator')
+        human_alias = 'orchestrator'
+        role_description = 'Workspace orchestrator - manages all agents and coordinates work'
+        
         context = {
             'workspace_name': workspace_name,
             'workspace_id': workspace_id,
             'agent_name': agent_name,
+            'human_alias': human_alias,
+            'role_description': role_description,
             'agent_id': f"{agent_name}_{workspace_id}",
             'cli_type': cli_config.get('display_name', cli_type),
             'cli_flag': cli_config.get('cli_flag', cli_type),
@@ -107,6 +113,7 @@ class PromptBuilder:
         component_order = [
             'leadership_philosophy',
             'communication_efficiency',  # Add efficiency rules early
+            'dependency_management',    # Add dependency orchestration
             'requirement_assessment',
             'infinite_mode_check'
         ]
@@ -115,7 +122,7 @@ class PromptBuilder:
         prompt_parts.append(self._build_agent_alias_section())
         
         # Add identity section with IDs
-        prompt_parts.append(self._build_orchestrator_identity(cli_type, workspace_name, agent_name, context['workspace_id'], context['agent_id']))
+        prompt_parts.append(self._build_orchestrator_identity(cli_type, workspace_name, agent_name, context['workspace_id'], context['agent_id'], human_alias))
         
         # Add existing configuration recovery if applicable
         if has_existing_config:
@@ -191,12 +198,21 @@ class PromptBuilder:
             import uuid
             workspace_id = str(uuid.uuid4())[:8]
             
+        # Get human alias from database
+        from pylon.utils.db_manager import DatabaseManager
+        db = DatabaseManager()
+        pane_info = db.get_pane_by_alias(agent_name)
+        human_alias = pane_info.get('human_alias', agent_name) if pane_info else agent_name
+        role_description = pane_info.get('role_description', '') if pane_info else ''
+        
         # Prepare context for formatting
         agent_id = f"{agent_name}_{workspace_id}"
         context = {
             'workspace_name': workspace_name,
             'workspace_id': workspace_id,
             'agent_name': agent_name,
+            'human_alias': human_alias,
+            'role_description': role_description,
             'agent_id': agent_id,
             'cli_display_name': cli_config.get('display_name', cli_type)
         }
@@ -216,7 +232,7 @@ class PromptBuilder:
         prompt_parts.append(components['specialist_critical_header'].format(**context))
         
         # Add agent alias section for specialists
-        prompt_parts.append(self._build_specialist_alias_section(agent_name))
+        prompt_parts.append(self._build_specialist_alias_section(agent_name, human_alias, role_description))
         
         # Add CRITICAL communication warning
         prompt_parts.append(self._build_communication_warning())
@@ -295,11 +311,16 @@ pylon list
 - Clearer communication in messages
 - Automatic role assignment based on tasks"""
     
-    def _build_orchestrator_identity(self, cli_type: str, workspace_name: str, agent_name: str, workspace_id: str, agent_id: str) -> str:
+    def _build_orchestrator_identity(self, cli_type: str, workspace_name: str, agent_name: str, workspace_id: str, agent_id: str, human_alias: str = 'orchestrator') -> str:
         """Build the orchestrator identity section."""
         cli_config = self.get_cli_config(cli_type)
         
         identity = f"""## Your Identity as WORKSPACE ORCHESTRATOR
+
+### YOUR IDENTITY - CRITICAL:
+- **Technical Name**: {agent_name}
+- **Human Alias**: {human_alias}
+- **Role**: Workspace Orchestrator - You manage ALL agents and coordinate work
 - **WORKSPACE**: {workspace_name} (You manage this ENTIRE workspace)
 - **Workspace ID**: {workspace_id}
 - **Your Name**: {agent_name} (Orchestrator for the workspace)
@@ -592,19 +613,22 @@ pylon send-prompt {workspace_name}_2 "from: {workspace_name}_0 - Please implemen
         return f"""### 3. MANAGE AND COORDINATE
 ```bash
 # Send messages to agents using human-readable aliases
-pylon send-prompt backend-developer "Priority: Complete authentication API first"
-pylon send-prompt frontend-developer "The API endpoints are ready at /api/v1"
+pylon send-prompt backend-developer "From: orchestrator - Priority: Complete authentication API first"
+pylon send-prompt frontend-developer "From: orchestrator - The API endpoints are ready at /api/v1"
 
-# Or use technical aliases
-pylon send-prompt {workspace_name}_1 "Priority: Complete authentication API first"
-pylon send-prompt {workspace_name}_2 "The API endpoints are ready at /api/v1"
+# MULTI-TARGET MESSAGES for group coordination
+pylon send-prompt dummy --to "backend-developer,database-architect" "From: orchestrator - START: Begin parallel work on auth system"
+pylon send-prompt dummy --to "frontend-developer,ui-designer" "From: orchestrator - WAIT: Backend API in progress, prepare designs"
 
 # List active agents (shows both technical and human aliases)
 pylon list
 
+# Dependency-based triggering
+# When backend sends: "From: backend-developer - TASK_COMPLETE: API ready"
+pylon send-prompt frontend-developer "From: orchestrator - TRIGGER: API ready, start UI implementation"
+
 # Close agent when done (works with both alias types)
 pylon close backend-developer
-pylon close {workspace_name}_1
 ```"""
     
     def _build_immediate_actions(self) -> str:
@@ -769,41 +793,55 @@ pylon close {agent_name}
 - Continue working while messages are queued
 - Messages will be delivered when the agent becomes available"""
     
-    def _build_specialist_alias_section(self, agent_name: str) -> str:
+    def _build_specialist_alias_section(self, agent_name: str, human_alias: str, role_description: str) -> str:
         """Build the specialist alias section."""
-        return f"""## UNDERSTANDING TEAM ALIASES
+        return f"""## YOUR IDENTITY AND TEAM AWARENESS
 
-### Your Identity:
+### YOUR IDENTITY - REMEMBER THIS:
 - **Your Technical Name**: {agent_name}
-- **Your Human Alias**: Will be assigned based on your role (e.g., backend-developer, frontend-developer)
+- **Your Human Alias**: {human_alias}
+- **Your Role**: {role_description}
 
-### Finding Your Teammates:
-Use `pylon list` to see all agents with their aliases:
+**CRITICAL**: You are "{human_alias}" - always identify yourself as "{human_alias}" in messages!
+
+### DISCOVERING YOUR TEAMMATES:
+**ALWAYS** run `pylon list` before communicating to see who exists:
 ```bash
+# First, check who's available:
 pylon list
-# Shows:
+
+# Example output shows actual teammates:
 # workspace_0 (orchestrator) - Team coordination
-# workspace_1 (backend-developer) - Backend API development
+# workspace_1 (backend-developer) - Backend API development  
 # workspace_2 (frontend-developer) - Frontend UI development
+# workspace_3 (database-architect) - Database design
 ```
 
-### Communicating with Teammates:
+### COMMUNICATION PROTOCOL:
 ```bash
-# Use human aliases for clarity:
-pylon send-prompt orchestrator "from: {agent_name} - TASK_COMPLETE: API ready"
-pylon send-prompt frontend-developer "from: {agent_name} - API endpoints documented at /docs"
+# ALWAYS use human aliases in your messages:
+pylon send-prompt orchestrator "From: {human_alias} - STATUS: working on authentication API"
+pylon send-prompt backend-developer "From: {human_alias} - Need database schema for users table"
 
-# Or use technical names:
-pylon send-prompt workspace_0 "from: {agent_name} - Status update"
+# MULTI-TARGET MESSAGES (group communication):
+pylon send-prompt dummy --to "backend-developer,frontend-developer" "From: {human_alias} - API ready at /api/v1"
+pylon send-prompt dummy --to "orchestrator,test-engineer" "From: {human_alias} - Found critical bug in auth"
+
+# NEVER use technical names in From field:
+# WRONG: "From: {agent_name}" 
+# RIGHT: "From: {human_alias}"
 ```
 
-### Your teammates might be:
-- **orchestrator**: Your manager (workspace_0)
-- **backend-developer**: Backend specialist
-- **frontend-developer**: UI specialist
-- **database-architect**: Database expert
-- **test-engineer**: Testing specialist
-- Other specialists based on project needs"""
+### PRIORITY RULES:
+1. **ALWAYS reply to orchestrator first** when you receive multiple messages
+2. **Check `pylon list` before sending** to verify recipient exists
+3. **Use human aliases only** - never guess or hallucinate agent names
+4. **End conversations with orchestrator** - report completion/status
+
+### PREVENTING INFINITE LOOPS:
+- When task is complete, send TASK_COMPLETE and STOP
+- Don't acknowledge acknowledgments
+- If told to stop, DO NOT REPLY"""
     
     def _build_communication_warning(self) -> str:
         """Build critical warning about communication."""
