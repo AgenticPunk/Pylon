@@ -130,7 +130,7 @@ class DatabaseManager:
                 return len(existing_numbers)
     
     def create_or_get_workspace(self, workspace_name: str, workspace_id: str) -> str:
-        """Create or get a workspace."""
+        """Create or get a workspace with consistent ID handling."""
         with sqlite3.connect(self.db_path) as conn:
             # Check if workspaces table exists
             cursor = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='workspaces'")
@@ -148,20 +148,56 @@ class DatabaseManager:
                 ''')
                 conn.commit()
             
-            # Check if workspace exists
+            # Check if workspace exists with this name
             existing = conn.execute(
                 "SELECT workspace_id FROM workspaces WHERE workspace_name = ? AND status = 'active'",
                 (workspace_name,)
             ).fetchone()
             
             if existing:
+                # Return the existing workspace ID to maintain consistency
                 return existing[0]
             
-            # Create new workspace
+            # Check if this workspace_id is already used
+            id_exists = conn.execute(
+                "SELECT workspace_name FROM workspaces WHERE workspace_id = ? AND status = 'active'",
+                (workspace_id,)
+            ).fetchone()
+            
+            if id_exists:
+                # If ID exists but with different name, generate new ID
+                import uuid
+                workspace_id = str(uuid.uuid4())[:8]
+            
+            # Clean up any closed workspaces with same name
             conn.execute(
-                "INSERT INTO workspaces (workspace_id, workspace_name, orchestrator_agent) VALUES (?, ?, ?)",
-                (workspace_id, workspace_name, f"{workspace_name}_0")
+                "DELETE FROM workspaces WHERE workspace_name = ? AND status = 'closed'",
+                (workspace_name,)
             )
+            
+            # Create new workspace
+            try:
+                conn.execute(
+                    "INSERT INTO workspaces (workspace_id, workspace_name, orchestrator_agent) VALUES (?, ?, ?)",
+                    (workspace_id, workspace_name, f"{workspace_name}_0")
+                )
+            except sqlite3.IntegrityError:
+                # If there's still a conflict, try to get the existing workspace
+                existing = conn.execute(
+                    "SELECT workspace_id FROM workspaces WHERE workspace_name = ?",
+                    (workspace_name,)
+                ).fetchone()
+                if existing:
+                    return existing[0]
+                # If not, try with a new ID
+                import uuid
+                new_id = str(uuid.uuid4())[:8]
+                conn.execute(
+                    "INSERT INTO workspaces (workspace_id, workspace_name, orchestrator_agent) VALUES (?, ?, ?)",
+                    (new_id, workspace_name, f"{workspace_name}_0")
+                )
+                return new_id
+                
             return workspace_id
     
     def create_window(self, window_id: str, custom_alias: Optional[str] = None, workspace_id: Optional[str] = None, workspace_name: Optional[str] = None) -> str:

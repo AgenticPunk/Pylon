@@ -57,6 +57,39 @@ class ConfigManager:
                 pass
         return None
     
+    def get_workspace_id_from_existing_config(self) -> Optional[str]:
+        """Extract workspace ID from existing configuration files.
+        
+        Returns:
+            The workspace ID if found, None otherwise.
+        """
+        # First check workspace_config.json
+        config = self.load_workspace_config()
+        if config and 'workspace_id' in config:
+            return config['workspace_id']
+        
+        # Check existing prompts for workspace ID patterns
+        prompts = self.get_existing_prompts()
+        for agent_name, prompt_content in prompts.items():
+            # Look for workspace ID in prompt content
+            import re
+            # Pattern: workspace_id: <id> or Workspace ID: <id>
+            pattern = r'[Ww]orkspace[_ ]ID[:\s]+([a-f0-9]{8})'
+            match = re.search(pattern, prompt_content)
+            if match:
+                return match.group(1)
+        
+        # Check TEAM_ROSTER.md for workspace ID
+        roster = self.get_existing_team_roster()
+        if roster:
+            import re
+            pattern = r'[Ww]orkspace[_ ]ID[:\s]+([a-f0-9]{8})'
+            match = re.search(pattern, roster)
+            if match:
+                return match.group(1)
+        
+        return None
+    
     def save_workspace_config(self, config: Dict[str, Any]):
         """Save workspace configuration.
         

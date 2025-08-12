@@ -240,9 +240,28 @@ def create(workspace, claude_code, gemini, codex, panes, layout, command, fullsc
         import time
         workspace_name = f"workspace_{int(time.time())}"
     
-    # Generate workspace ID for this session
+    # Generate or retrieve workspace ID for this session
     import uuid
-    workspace_id = str(uuid.uuid4())[:8]
+    from pylon.utils.config_manager import ConfigManager
+    
+    # Check if we have an existing workspace ID to reuse
+    config_manager = ConfigManager(working_dir)
+    existing_workspace_id = None
+    if config_manager.has_existing_config():
+        existing_workspace_id = config_manager.get_workspace_id_from_existing_config()
+    
+    # Use existing ID if found, otherwise generate new one
+    if existing_workspace_id:
+        workspace_id = existing_workspace_id
+    else:
+        workspace_id = str(uuid.uuid4())[:8]
+        
+    # Save workspace config for future use
+    config_manager.save_workspace_config({
+        'workspace_id': workspace_id,
+        'workspace_name': workspace_name,
+        'created_at': time.strftime('%Y-%m-%d %H:%M:%S')
+    })
     
     commands = []
     
