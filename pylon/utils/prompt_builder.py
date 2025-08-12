@@ -159,8 +159,7 @@ class PromptBuilder:
             'infinite_loop_mode',
             'message_queue',
             'dependency_based_workflow',
-            'team_management_strategies',
-            'ten_commandments'
+            'team_management_strategies'
         ]
         
         for component_name in remaining_components:
