@@ -201,8 +201,26 @@ class PromptBuilder:
         from pylon.utils.db_manager import DatabaseManager
         db = DatabaseManager()
         pane_info = db.get_pane_by_alias(agent_name)
-        human_alias = pane_info.get('human_alias', agent_name) if pane_info else agent_name
-        role_description = pane_info.get('role_description', '') if pane_info else ''
+        
+        # Determine human alias with fallback logic
+        if pane_info and pane_info.get('human_alias'):
+            human_alias = pane_info.get('human_alias')
+            role_description = pane_info.get('role_description', '')
+        elif agent_name.endswith('_0'):
+            # Default for orchestrators
+            human_alias = 'orchestrator'
+            role_description = 'Workspace orchestrator - manages all agents and coordinates work'
+        else:
+            # Extract index for specialists
+            import re
+            match = re.search(r'_(\d+)$', agent_name)
+            if match:
+                index = match.group(1)
+                human_alias = f'specialist-{index}'
+                role_description = f'Specialist agent {index}'
+            else:
+                human_alias = agent_name
+                role_description = 'Agent'
         
         # Prepare context for formatting
         agent_id = f"{agent_name}_{workspace_id}"
@@ -800,7 +818,11 @@ pylon close {agent_name}
 - **Your Human Alias**: {human_alias}
 - **Your Role**: {role_description}
 
-**CRITICAL**: You are "{human_alias}" - always identify yourself as "{human_alias}" in messages!
+**CRITICAL RULE**: 
+- You are "{human_alias}" 
+- ALWAYS use "From: {human_alias}" in ALL messages
+- NEVER use "From: {agent_name}"
+- If you don't know your alias, you are likely "orchestrator" if you end with _0
 
 ### DISCOVERING YOUR TEAMMATES:
 **ALWAYS** run `pylon list` before communicating to see who exists:
