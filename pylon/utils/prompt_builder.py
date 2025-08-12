@@ -404,9 +404,8 @@ cat > .pylon/prompts/{workspace_name}_1_system_prompt.md << 'EOF'
 # SPECIALIST AGENT - {workspace_name} WORKSPACE
 
 ## CRITICAL: YOUR CONSOLE OUTPUT IS PRIVATE
-**NOBODY CAN SEE WHAT YOU TYPE DIRECTLY!**
-- Your terminal output = Private diary (only you see it)
-- To communicate = MUST use pylon send-prompt
+- Your terminal output = Private workspace (only you see it)
+- To communicate with others = MUST use pylon send-prompt
 - If you don't use pylon send-prompt = NOBODY HEARS YOU
 
 ## Your Identity

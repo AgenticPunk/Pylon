@@ -12,7 +12,7 @@ from pylon.utils.communication_history import communication_history
 from pylon.utils.team_roster import TeamRoster
 from pylon.utils.agent_directory import AgentDirectoryManager
 
-async def add_pane_to_window(connection, window_alias, session_type, command, initial_prompt=None, watch=False):
+async def add_pane_to_window(connection, window_alias, session_type, command, initial_prompt=None, watch=False, custom_alias=None, custom_role=None):
     """Add a pane to an existing window."""
     # Ensure .pylon directory exists in current working directory
     from pathlib import Path
@@ -160,8 +160,12 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
     # Extract role from initial prompt or command
     human_alias, role_description = None, None
     
-    # First try to extract from initial prompt if provided
-    if initial_prompt:
+    # Use custom alias and role if provided
+    if custom_alias:
+        human_alias = custom_alias
+        role_description = custom_role if custom_role else f'Agent with role: {custom_alias}'
+    # Otherwise try to extract from initial prompt if provided
+    elif initial_prompt:
         human_alias, role_description = extract_role_from_prompt(initial_prompt, agent_name)
     
     # If no role extracted, try from command
@@ -286,7 +290,9 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
 @click.option('--max-hours', default=0.0, type=float, help='Maximum hours for watch mode (0 for infinite, supports decimals like 0.5)')
 @click.option('--append-system-prompt', help='Append additional text to the Claude Code system prompt')
 @click.option('--model', help='Specify model for Claude Code (opus, sonnet, haiku) - uses default if not specified')
-def add(workspace, claude_code, gemini, codex, command, prompt, watch, max_turns, max_hours, append_system_prompt, model):
+@click.option('--alias', help='Human-readable alias for the agent (e.g., backend-developer, designer)')
+@click.option('--role', help='Role description for the agent')
+def add(workspace, claude_code, gemini, codex, command, prompt, watch, max_turns, max_hours, append_system_prompt, model, alias, role):
     """Add a new pane to an existing window."""
     # Validate session flags
     is_valid, error_msg = SessionBuilder.validate_session_flags(claude_code, gemini, codex)
@@ -398,7 +404,9 @@ def add(workspace, claude_code, gemini, codex, command, prompt, watch, max_turns
     result = None
     async def run(connection):
         nonlocal result
-        result = await add_pane_to_window(connection, target_window, session_type, command, initial_prompt=prompt, watch=watch)
+        result = await add_pane_to_window(connection, target_window, session_type, command, 
+                                         initial_prompt=prompt, watch=watch, 
+                                         custom_alias=alias, custom_role=role)
     
     try:
         # Set higher recursion limit for Python 3.13

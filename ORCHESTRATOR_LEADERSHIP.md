@@ -26,18 +26,6 @@ The Pylon orchestrator has been transformed into a true leadership role that:
 - Demands improvements and iterations
 - Never accepts "good enough"
 
-### 5. **The 10 Commandments of Orchestration**
-1. Thou shall not code
-2. Thou shall delegate
-3. Thou shall document
-4. Thou shall parallelize
-5. Thou shall monitor
-6. Thou shall push
-7. Thou shall review
-8. Thou shall iterate
-9. Thou shall coordinate
-10. Thou shall deliver
-
 ## Workflow
 
 ```
