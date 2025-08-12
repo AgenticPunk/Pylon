@@ -335,25 +335,35 @@ def send_prompt(alias, prompt, no_enter, force, sender, recipients):
                 failed_recipients.append(target_alias)
     
     try:
-        # Set a timeout for the async operation to prevent hanging
-        import signal
-        
-        def timeout_handler(signum, frame):
-            print(json.dumps({
-                "status": "error",
-                "message": "Timeout: send-prompt command took too long to complete"
-            }))
-            sys.exit(1)
-        
-        # Set a 10-second timeout for multiple recipients
-        signal.signal(signal.SIGALRM, timeout_handler)
-        signal.alarm(10)
+        # Try to set a timeout for the async operation
+        timeout_set = False
+        try:
+            import signal
+            
+            def timeout_handler(signum, frame):
+                print(json.dumps({
+                    "status": "error",
+                    "message": "Timeout: send-prompt command took too long to complete"
+                }))
+                sys.exit(1)
+            
+            # Set a 10-second timeout for multiple recipients
+            signal.signal(signal.SIGALRM, timeout_handler)
+            signal.alarm(10)
+            timeout_set = True
+        except (ImportError, AttributeError, ValueError):
+            # Signal handling might not work on some platforms
+            pass
         
         try:
             iterm2.run_until_complete(run_multi)
         finally:
-            # Cancel the alarm
-            signal.alarm(0)
+            # Cancel the alarm if it was set
+            if timeout_set:
+                try:
+                    signal.alarm(0)
+                except:
+                    pass
         
         # Format output based on results
         if len(target_aliases) == 1:
@@ -405,7 +415,6 @@ def send_prompt(alias, prompt, no_enter, force, sender, recipients):
             "message": f"Failed to send prompt: {str(e)}"
         }
         # Skip traceback in Python 3.13 due to recursion issue
-        import sys
         if sys.version_info[:2] != (3, 13):
             import traceback
             error_data["traceback"] = traceback.format_exc()
