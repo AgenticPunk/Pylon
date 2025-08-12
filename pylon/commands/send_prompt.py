@@ -23,9 +23,7 @@ async def send_prompt_to_session(connection, alias, prompt_text, no_enter=False,
         sender: Optional sender identifier
     """
     try:
-        # Sync database before operation
-        await sync_before_command(connection)
-        
+        # Skip sync for faster execution - we'll work with cached data
         db = DatabaseManager()
         app = await iterm2.async_get_app(connection)
         
@@ -120,9 +118,8 @@ To: {alias}
     else:
         formatted_message = prompt_text
     
-    # For Gemini or Claude Code sessions, reduce initial delay for faster response
-    if is_gemini or is_claude_code:
-        await asyncio.sleep(0.1)  # Reduced delay
+    # Skip initial delay for faster response
+    # The delay is not needed when sending between agents
     
     for session_id in sessions_to_send:
         # Check if we should queue the message (unless forced)
@@ -173,24 +170,17 @@ To: {alias}
                                 # Send the entire message at once for instant input
                                 await session.async_send_text(formatted_message)
                                 
-                                # ALWAYS send return key after the message with appropriate delay
+                                # ALWAYS send return key after the message with minimal delay
                                 if not no_enter:
-                                    # Add delay based on message length to ensure text is fully processed
-                                    if message_length > 5000:
-                                        await asyncio.sleep(0.5)  # Longer delay for very long messages
-                                    elif message_length > 2000:
-                                        await asyncio.sleep(0.3)  # Medium delay for long messages
-                                    elif message_length > 500:
-                                        await asyncio.sleep(0.2)  # Standard delay for medium messages
-                                    else:
-                                        await asyncio.sleep(0.1)  # Short delay for short messages
+                                    # Minimal delay to ensure text is processed
+                                    await asyncio.sleep(0.05)  # Very short delay
                                     
                                     # Send return key
                                     await session.async_send_text("\r")
                                     
                                     # For very long messages, send return twice to ensure execution
                                     if message_length > 3000:
-                                        await asyncio.sleep(0.2)
+                                        await asyncio.sleep(0.1)
                                         await session.async_send_text("\r")
                             else:
                                 # For others, send text normally
@@ -303,7 +293,25 @@ def send_prompt(alias, prompt, no_enter, force, sender):
         result = await send_prompt_to_session(connection, alias, prompt_text, no_enter, force, sender)
     
     try:
-        iterm2.run_until_complete(run)
+        # Set a timeout for the async operation to prevent hanging
+        import signal
+        
+        def timeout_handler(signum, frame):
+            print(json.dumps({
+                "status": "error",
+                "message": "Timeout: send-prompt command took too long to complete"
+            }))
+            sys.exit(1)
+        
+        # Set a 5-second timeout for the command
+        signal.signal(signal.SIGALRM, timeout_handler)
+        signal.alarm(5)
+        
+        try:
+            iterm2.run_until_complete(run)
+        finally:
+            # Cancel the alarm
+            signal.alarm(0)
         
         print(json.dumps({
             "status": "success",

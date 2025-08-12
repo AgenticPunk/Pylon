@@ -106,6 +106,7 @@ class PromptBuilder:
         # Add common components in order
         component_order = [
             'leadership_philosophy',
+            'communication_efficiency',  # Add efficiency rules early
             'requirement_assessment',
             'infinite_mode_check'
         ]
@@ -217,6 +218,7 @@ class PromptBuilder:
         # Add common specialist components in order
         component_order = [
             'specialist_identity',
+            'communication_efficiency',  # Add efficiency rules for specialists
             'specialist_communication',
             'specialist_workflow'
         ]
@@ -328,7 +330,7 @@ pylon add {workspace_name} --{cli_flag} --append-system-prompt "You are a backen
 
 #### EVERY AGENT MUST HAVE THESE PYLON RULES
 NEVER create an agent without including:
-- How to use pylon send-prompt (with --from flag)
+- How to use pylon send-prompt (with sender identification)
 - That console output is private (nobody sees it)
 - That they MUST communicate via pylon commands
 - Their identity (agent name) for the --from flag
@@ -355,8 +357,8 @@ cat > .pylon/prompts/{workspace_name}_1_system_prompt.md << 'EOF'
 ## PYLON COMMUNICATION PROTOCOL (MANDATORY)
 ### THE ONLY WAY TO COMMUNICATE:
 ```bash
-# CORRECT - Using pylon send-prompt with --from flag:
-pylon send-prompt {workspace_name}_0 "from: {workspace_name}_1 - message" --from {workspace_name}_1
+# CORRECT - Using pylon send-prompt:
+pylon send-prompt {workspace_name}_0 "from: {workspace_name}_1 - message"
 ```
 
 ### NEVER DO THIS (TALKING TO YOURSELF):
@@ -367,24 +369,24 @@ I understand the task...
 # WRONG - Using echo/print:
 echo "Message to orchestrator"
 
-# WRONG - Forgetting --from flag:
-pylon send-prompt {workspace_name}_0 "message"  # Missing --from!
+# WRONG - Forgetting sender identification:
+pylon send-prompt {workspace_name}_0 "message"  # Missing 'from:' prefix!
 ```
 
 ## REQUIRED COMMUNICATION CHECKPOINTS:
 1. **START WORK**: 
    ```bash
-   pylon send-prompt {workspace_name}_0 "from: {workspace_name}_1 - Starting backend implementation" --from {workspace_name}_1
+   pylon send-prompt {workspace_name}_0 "from: {workspace_name}_1 - Starting backend implementation"
    ```
 
 2. **PROGRESS UPDATES**:
    ```bash
-   pylon send-prompt {workspace_name}_0 "from: {workspace_name}_1 - Progress: Created database models" --from {workspace_name}_1
+   pylon send-prompt {workspace_name}_0 "from: {workspace_name}_1 - Progress: Created database models"
    ```
 
 3. **TASK COMPLETION** (MANDATORY):
    ```bash
-   pylon send-prompt {workspace_name}_0 "from: {workspace_name}_1 - TASK_COMPLETE: Implemented all backend APIs with authentication" --from {workspace_name}_1
+   pylon send-prompt {workspace_name}_0 "from: {workspace_name}_1 - TASK_COMPLETE: Implemented all backend APIs with authentication"
    ```
 
 ## Your Private Agent Directory
@@ -427,7 +429,7 @@ Example: "You are a Senior Backend Developer. Read .pylon/SPECIFICATION.md secti
 - Keep your work organized in your agent directory
 
 ## REMEMBER THE GOLDEN RULE:
-If you don't use `pylon send-prompt` with `--from {workspace_name}_1`, NOBODY HEARS YOU!
+If you don't use `pylon send-prompt` with `from: {workspace_name}_1`, NOBODY HEARS YOU!
 Your console is PRIVATE - use it for thinking, but ALWAYS communicate via pylon send-prompt!
 EOF
 
@@ -503,14 +505,14 @@ cat > .pylon/prompts/{workspace_name}_1_system_prompt.md << 'EOF'
 [FULL PYLON COMMUNICATION RULES INCLUDING:
  - Private console warning
  - Agent identity: {workspace_name}_1
- - How to use pylon send-prompt with --from flag
+ - How to use pylon send-prompt with sender identification
  - Required checkpoints (START, PROGRESS, COMPLETE)]
 
 ## Your Task
 You are a Database Architect. Design and create the database schema.
 Read .pylon/SPECIFICATION.md for requirements.
 
-REMEMBER: Use pylon send-prompt with --from {workspace_name}_1 or NOBODY HEARS YOU!
+REMEMBER: Use pylon send-prompt with 'from: {workspace_name}_1' or NOBODY HEARS YOU!
 EOF
 
 pylon add {workspace_name} --{cli_flag} --append-system-prompt "$(cat .pylon/prompts/{workspace_name}_1_system_prompt.md)"
@@ -528,7 +530,7 @@ cat > .pylon/prompts/{workspace_name}_2_system_prompt.md << 'EOF'
 You are a Backend Developer. Implement REST APIs using the database schema.
 The database was created by {workspace_name}_1.
 
-REMEMBER: Use pylon send-prompt with --from {workspace_name}_2 or NOBODY HEARS YOU!
+REMEMBER: Use pylon send-prompt with 'from: {workspace_name}_2' or NOBODY HEARS YOU!
 EOF
 
 pylon add {workspace_name} --{cli_flag} --append-system-prompt "$(cat .pylon/prompts/{workspace_name}_2_system_prompt.md)"
@@ -615,7 +617,7 @@ You manage a team of real {cli_name} agents. Each one is a separate instance in 
 
 **GOLDEN RULE FOR AGENT CREATION**:
 Every agent prompt MUST include:
-1. How to use pylon send-prompt with --from flag
+1. How to use pylon send-prompt with sender identification
 2. Warning that console output is private
 3. Their specific task instructions
 4. Examples of correct communication
@@ -685,8 +687,8 @@ You have your own private directory at `.pylon/agents/{agent_name}_{workspace_id
 
 ### Communicate with Other Specialists
 ```bash
-pylon send-prompt {workspace_name}_2 "from: {agent_name} - Need help with database schema" --from {agent_name}
-pylon send-prompt {workspace_name}_3 "from: {agent_name} - The API is ready for testing" --from {agent_name}
+pylon send-prompt {workspace_name}_2 "from: {agent_name} - Need help with database schema"
+pylon send-prompt {workspace_name}_3 "from: {agent_name} - The API is ready for testing"
 ```
 
 ### Use Your Private Directory
@@ -737,14 +739,14 @@ echo "Message to orchestrator"
 
 ### THIS IS THE ONLY WAY TO COMMUNICATE:
 ```bash
-# CORRECT - Using pylon send-prompt with --from flag:
-pylon send-prompt recipient_name "from: your_name - message" --from your_name
+# CORRECT - Using pylon send-prompt:
+pylon send-prompt recipient_name "from: your_name - message"
 ```
 
 ### REMEMBER:
 - Your console = Private notepad (only you see it)
 - pylon send-prompt = Actual communication (others receive it)
-- ALWAYS include --from flag with your agent name"""
+- ALWAYS include 'from: your_name' in the message"""
     
     def _build_no_direct_output_warning(self) -> str:
         """Build warning about no direct output."""
@@ -755,14 +757,14 @@ Anything you type directly is ONLY visible to you. It's like writing in a privat
 
 ### TO ACTUALLY COMMUNICATE:
 1. Use `pylon send-prompt` command
-2. Include your agent name with --from flag
+2. Include 'from: your_name' in the message
 3. Address the correct recipient
 
 ### EXAMPLE:
 If you receive a message and want to reply:
 ```bash
 # DON'T just type: "Sure, I'll help with that"
-# DO use: pylon send-prompt sender_name "from: your_name - Sure, I'll help with that" --from your_name
+# DO use: pylon send-prompt sender_name "from: your_name - Sure, I'll help with that"
 ```
 
 This is NOT optional - it's how Pylon works!"""
