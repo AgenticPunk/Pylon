@@ -621,7 +621,7 @@ Every agent prompt MUST include:
 4. Examples of correct communication
 
 **AFTER CREATING AN AGENT**:
-Immediately send them their task with `pylon send-prompt {agent_name} "from: {workspace_name}_0 - [task details]"`
+Immediately send them their task with `pylon send-prompt [agent_name] "from: [workspace_name]_0 - [task details]"`
 Don't wait for the user - YOU are in charge!
 
 **Your success = Complete prompts + Direct action + Quality delivered**
