@@ -375,6 +375,80 @@ class DatabaseManager:
             ).fetchall()
             return [dict(row) for row in results]
     
+    def _generate_role_variations(self, base_alias: str) -> List[str]:
+        """Generate meaningful variations of a role alias.
+        
+        Args:
+            base_alias: The base human alias (e.g., 'backend-dev')
+            
+        Returns:
+            List of variations to try
+        """
+        variations = []
+        
+        # Role-specific variations
+        if 'backend' in base_alias or 'api' in base_alias:
+            variations.extend([
+                'backend-lead', 'api-specialist', 'server-dev', 
+                'backend-architect', 'api-engineer', 'backend-expert'
+            ])
+        elif 'frontend' in base_alias or 'ui' in base_alias:
+            variations.extend([
+                'frontend-lead', 'ui-specialist', 'web-dev',
+                'frontend-architect', 'ui-engineer', 'frontend-expert'
+            ])
+        elif 'database' in base_alias or 'db' in base_alias:
+            variations.extend([
+                'database-lead', 'db-specialist', 'data-architect',
+                'database-admin', 'db-engineer', 'data-expert'
+            ])
+        elif 'test' in base_alias or 'qa' in base_alias:
+            variations.extend([
+                'test-lead', 'qa-specialist', 'test-architect',
+                'qa-engineer', 'test-expert', 'quality-engineer'
+            ])
+        elif 'devops' in base_alias:
+            variations.extend([
+                'devops-lead', 'infrastructure-dev', 'platform-engineer',
+                'devops-architect', 'sre-engineer', 'deployment-specialist'
+            ])
+        elif 'security' in base_alias:
+            variations.extend([
+                'security-lead', 'security-architect', 'infosec-specialist',
+                'security-analyst', 'security-auditor', 'security-expert'
+            ])
+        elif 'debug' in base_alias:
+            variations.extend([
+                'debug-lead', 'troubleshooting-expert', 'bug-hunter',
+                'debug-analyst', 'issue-resolver', 'problem-solver'
+            ])
+        elif 'refactor' in base_alias:
+            variations.extend([
+                'refactoring-lead', 'code-optimizer', 'cleanup-specialist',
+                'refactoring-architect', 'code-improver', 'tech-debt-resolver'
+            ])
+        elif 'orchestrator' in base_alias:
+            # Orchestrator should remain unique - no variations
+            return []
+        elif 'spec-agent' in base_alias:
+            # Spec-agent should remain unique - no variations
+            return []
+        else:
+            # Generic variations for other roles
+            variations.extend([
+                f'{base_alias}-lead', f'{base_alias}-specialist', 
+                f'{base_alias}-expert', f'{base_alias}-architect',
+                f'{base_alias}-engineer', f'{base_alias}-senior'
+            ])
+        
+        # Add some generic alternatives that work for most roles
+        if 'dev' in base_alias:
+            variations.extend(['implementation-specialist', 'code-specialist', 'feature-developer'])
+        if 'engineer' in base_alias:
+            variations.extend(['technical-specialist', 'implementation-expert', 'solution-architect'])
+            
+        return variations
+    
     def create_pane(self, pane_info: Dict, window_alias: str, pane_index: int, 
                     custom_alias: Optional[str] = None, agent_id: Optional[str] = None,
                     agent_directory: Optional[str] = None, human_alias: Optional[str] = None,
@@ -425,24 +499,50 @@ class DatabaseManager:
                 # Clean up any closed records with this alias
                 conn.execute("DELETE FROM panes WHERE alias = ? AND status = 'closed'", (pane_alias,))
             
+            # For orchestrator (_0), always use 'orchestrator' as the alias
+            if pane_alias.endswith('_0'):
+                human_alias = 'orchestrator'
+                if not role_description:
+                    role_description = 'Workspace orchestrator - manages all agents and coordinates work'
+            
             # Check if human_alias is unique if provided
             if human_alias:
-                existing_human = conn.execute(
-                    "SELECT COUNT(*) FROM panes WHERE human_alias = ? AND status = 'active'",
-                    (human_alias,)
-                ).fetchone()[0]
-                
-                if existing_human > 0:
-                    # If human alias exists, append a number
-                    base_alias = human_alias
-                    counter = 2
-                    while existing_human > 0:
-                        human_alias = f"{base_alias}-{counter}"
-                        existing_human = conn.execute(
-                            "SELECT COUNT(*) FROM panes WHERE human_alias = ? AND status = 'active'",
-                            (human_alias,)
-                        ).fetchone()[0]
-                        counter += 1
+                # Skip uniqueness check for orchestrator (there should only be one)
+                if human_alias != 'orchestrator':
+                    existing_human = conn.execute(
+                        "SELECT COUNT(*) FROM panes WHERE human_alias = ? AND status = 'active'",
+                        (human_alias,)
+                    ).fetchone()[0]
+                    
+                    if existing_human > 0:
+                        # If human alias exists, generate a meaningful variation
+                        base_alias = human_alias
+                        
+                        # Generate role variations based on the base role
+                        role_variations = self._generate_role_variations(base_alias)
+                        
+                        # Try each variation until we find an unused one
+                        for variation in role_variations:
+                            existing_human = conn.execute(
+                                "SELECT COUNT(*) FROM panes WHERE human_alias = ? AND status = 'active'",
+                                (variation,)
+                            ).fetchone()[0]
+                            if existing_human == 0:
+                                human_alias = variation
+                                break
+                        else:
+                            # If all variations are taken, use a team-based suffix
+                            counter = 2
+                            while existing_human > 0:
+                                team_alias = f"{base_alias}-team{counter}"
+                                existing_human = conn.execute(
+                                    "SELECT COUNT(*) FROM panes WHERE human_alias = ? AND status = 'active'",
+                                    (team_alias,)
+                                ).fetchone()[0]
+                                if existing_human == 0:
+                                    human_alias = team_alias
+                                    break
+                                counter += 1
             
             conn.execute(
                 """INSERT INTO panes 

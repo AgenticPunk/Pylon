@@ -283,6 +283,7 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
 @click.option('--claude-code', is_flag=True, help='Add Claude Code pane')
 @click.option('--gemini', is_flag=True, help='Add Gemini pane')
 @click.option('--codex', is_flag=True, help='Add Codex pane')
+@click.option('--spec-agent', is_flag=True, help='Add spec-agent for spec-driven development')
 @click.option('--command', '-c', help='Custom command to run in the new pane')
 @click.option('--prompt', help='Initial prompt to send to the new pane after creation')
 @click.option('--watch', is_flag=True, help='Enable auto-continuation for Claude Code sessions')
@@ -292,8 +293,16 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
 @click.option('--model', help='Specify model for Claude Code (opus, sonnet, haiku) - uses default if not specified')
 @click.option('--alias', help='Human-readable alias for the agent (e.g., backend-developer, designer)')
 @click.option('--role', help='Role description for the agent')
-def add(workspace, claude_code, gemini, codex, command, prompt, watch, max_turns, max_hours, append_system_prompt, model, alias, role):
+def add(workspace, claude_code, gemini, codex, spec_agent, command, prompt, watch, max_turns, max_hours, append_system_prompt, model, alias, role):
     """Add a new pane to an existing window."""
+    # Check for spec-agent flag
+    if spec_agent:
+        # Force claude-code for spec-agent
+        claude_code = True
+        # Override alias and role for spec-agent
+        alias = 'spec-agent'
+        role = 'Spec-driven development agent - manages requirements, design, and task planning'
+    
     # Validate session flags
     is_valid, error_msg = SessionBuilder.validate_session_flags(claude_code, gemini, codex)
     if not is_valid:
@@ -303,10 +312,10 @@ def add(workspace, claude_code, gemini, codex, command, prompt, watch, max_turns
         }))
         sys.exit(1)
     
-    if not claude_code and not gemini and not codex and not command:
+    if not claude_code and not gemini and not codex and not command and not spec_agent:
         click.echo(json.dumps({
             "status": "error",
-            "message": "Please specify either --claude-code, --gemini, --codex, or --command"
+            "message": "Please specify either --claude-code, --gemini, --codex, --spec-agent, or --command"
         }))
         sys.exit(1)
     
@@ -360,18 +369,32 @@ def add(workspace, claude_code, gemini, codex, command, prompt, watch, max_turns
         agent_name = SessionBuilder.get_agent_name_for_add(target_window)
         
         # Check if this is being called by an orchestrator (no append_system_prompt means orchestrator is creating specialist)
-        is_specialist = not append_system_prompt
+        is_specialist = not append_system_prompt and not spec_agent
         
-        result = SessionBuilder.build_command(
-            session_type=session_type,
-            custom_command=command,
-            append_system_prompt=append_system_prompt,
-            workspace_name=workspace,
-            agent_name=agent_name,
-            is_specialist=is_specialist,
-            model=model,
-            workspace_id=workspace_id
-        )
+        # For spec-agent, build special prompt
+        if spec_agent:
+            result = SessionBuilder.build_command(
+                session_type=session_type,
+                custom_command=command,
+                append_system_prompt=None,  # Spec-agent gets its own special prompt
+                workspace_name=workspace,
+                agent_name=agent_name,
+                is_specialist=False,
+                model=model,
+                workspace_id=workspace_id,
+                is_spec_agent=True  # Special flag for spec-agent
+            )
+        else:
+            result = SessionBuilder.build_command(
+                session_type=session_type,
+                custom_command=command,
+                append_system_prompt=append_system_prompt,
+                workspace_name=workspace,
+                agent_name=agent_name,
+                is_specialist=is_specialist,
+                model=model,
+                workspace_id=workspace_id
+            )
         
         # Handle tuple return (command, system_prompt)
         # For Gemini/Codex, system_prompt is now None since we write to file

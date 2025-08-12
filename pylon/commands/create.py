@@ -13,7 +13,7 @@ from pylon.utils.communication_history import communication_history
 from pylon.utils.team_roster import TeamRoster
 from pylon.utils.agent_directory import AgentDirectoryManager
 
-async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, auto_continue=False, auto_continue_max_turns=0, auto_continue_max_hours=0, infinite_loop=False, workspace_id=None):
+async def create_session(connection, session_type, panes, layout, command, fullscreen, working_dir, window_alias=None, pane_aliases=None, commands=None, initial_prompt=None, auto_continue=False, auto_continue_max_turns=0, auto_continue_max_hours=0, infinite_loop=False, workspace_id=None, spec_mode=False):
     """Main async function to create session."""
     # Ensure .pylon directory exists in current working directory
     import os
@@ -85,9 +85,15 @@ async def create_session(connection, session_type, panes, layout, command, fulls
             human_alias = 'orchestrator'
             role_description = 'Workspace orchestrator - manages all agents and coordinates work'
         elif not human_alias:
+            # Generate meaningful default aliases based on position
+            from pylon.utils.role_extractor import extract_role_from_prompt
+            
             # Try to extract from initial_prompt if available
-            human_alias = f'specialist-{i}'
-            role_description = f'Specialist agent {i}'
+            if initial_prompt:
+                human_alias, role_description = extract_role_from_prompt(initial_prompt, agent_name)
+            else:
+                # Use role extractor with agent name to get smart defaults
+                human_alias, role_description = extract_role_from_prompt(None, agent_name)
         
         # Create agent private directory
         role = "orchestrator" if i == 0 else "specialist"
@@ -227,7 +233,9 @@ async def create_session(connection, session_type, panes, layout, command, fulls
 @click.option('--append-system-prompt', help='Append additional text to the Claude Code system prompt')
 @click.option('--infinite', is_flag=True, help='Enable infinite improvement loop with automatic reviewer spawning')
 @click.option('--model', help='Specify model for Claude Code (opus, sonnet, haiku) - uses default if not specified')
-def create(workspace, claude_code, gemini, codex, panes, layout, command, fullscreen, working_dir, alias, prompt, auto_continue, max_turns, max_hours, append_system_prompt, infinite, model):
+@click.option('--spec', is_flag=True, help='Enable spec-driven development mode with spec-agent (default)')
+@click.option('--vibe', is_flag=True, help='Enable vibe mode without spec-agent (non-spec-driven)')
+def create(workspace, claude_code, gemini, codex, panes, layout, command, fullscreen, working_dir, alias, prompt, auto_continue, max_turns, max_hours, append_system_prompt, infinite, model, spec, vibe):
     """Create a new workspace with an orchestrator and optional initial agents.
     
     The workspace is the top-level container for your project. It contains:
@@ -254,6 +262,15 @@ def create(workspace, claude_code, gemini, codex, panes, layout, command, fullsc
     # Determine session type
     session_type = SessionBuilder.get_session_type(claude_code, gemini, codex, command)
     
+    # Determine spec mode (default is spec-driven unless --vibe is used)
+    spec_mode = not vibe  # spec mode is default unless vibe is explicitly set
+    if spec and vibe:
+        print(json.dumps({
+            "status": "error",
+            "message": "Cannot use both --spec and --vibe flags together"
+        }))
+        sys.exit(1)
+    
     # Build commands for each pane with appropriate system prompts
     # Generate a unique workspace name if not provided
     if workspace:
@@ -279,11 +296,15 @@ def create(workspace, claude_code, gemini, codex, panes, layout, command, fullsc
         workspace_id = str(uuid.uuid4())[:8]
         
     # Save workspace config for future use
+    import time as time_module
     config_manager.save_workspace_config({
         'workspace_id': workspace_id,
         'workspace_name': workspace_name,
-        'created_at': time.strftime('%Y-%m-%d %H:%M:%S')
+        'created_at': time_module.strftime('%Y-%m-%d %H:%M:%S')
     })
+    
+    # Don't automatically create spec-agent anymore - orchestrator will do it
+    actual_panes = panes
     
     commands = []
     
@@ -292,8 +313,10 @@ def create(workspace, claude_code, gemini, codex, panes, layout, command, fullsc
     
     if not command and (session_type == 'claude-code' or session_type == 'gemini' or session_type == 'codex'):
         # Build different commands for each pane with role-based system prompts
-        for i in range(panes):
+        for i in range(actual_panes):
             agent_name = SessionBuilder.get_agent_name_for_create(workspace_name, list(alias) if alias else None, i)
+            
+            # Pass spec_mode to orchestrator's prompt builder
             result = SessionBuilder.build_command(
                 session_type=session_type,
                 custom_command=None,
@@ -301,7 +324,8 @@ def create(workspace, claude_code, gemini, codex, panes, layout, command, fullsc
                 workspace_name=workspace_name,
                 agent_name=agent_name,
                 model=model,
-                workspace_id=workspace_id
+                workspace_id=workspace_id,
+                spec_mode=spec_mode if i == 0 else None  # Pass spec_mode only for orchestrator
             )
             
             # Handle tuple return (command, system_prompt)
@@ -345,9 +369,12 @@ def create(workspace, claude_code, gemini, codex, panes, layout, command, fullsc
     if infinite and session_type == 'claude-code':
         extras.append("infinite improvement loop enabled")
     
+    # Display message about panes being created
+    mode_message = " (spec-driven mode)" if spec_mode else " (vibe mode)"
+    
     print(json.dumps({
         "status": "starting", 
-        "message": f"Creating {session_type} session with {panes} panes in {layout} layout" + (f" with {', '.join(extras)}" if extras else "")
+        "message": f"Creating {session_type} session with {panes} panes in {layout} layout{mode_message}" + (f" with {', '.join(extras)}" if extras else "")
     }))
     sys.stdout.flush()
     
@@ -361,6 +388,7 @@ def create(workspace, claude_code, gemini, codex, panes, layout, command, fullsc
             create_auto_continue_file(working_dir, enabled=True, max_turns=max_turns, max_hours=max_hours, session_name=orchestrator_name)
     
     # Validate pane aliases count if provided
+    # Note: User-provided aliases don't include spec-agent
     if alias and len(alias) > 0 and len(alias) != panes:
         print(json.dumps({
             "status": "error",
@@ -372,11 +400,11 @@ def create(workspace, claude_code, gemini, codex, panes, layout, command, fullsc
     async def run(connection):
         nonlocal result
         result = await create_session(
-            connection, session_type, panes, layout, command if not commands else None, fullscreen, working_dir,
+            connection, session_type, actual_panes, layout, command if not commands else None, fullscreen, working_dir,
             window_alias=workspace_name, pane_aliases=list(alias) if alias else None,  # First window uses workspace name
             commands=commands if commands else None,
             initial_prompt=prompt, auto_continue=auto_continue, auto_continue_max_turns=max_turns, auto_continue_max_hours=max_hours,
-            infinite_loop=infinite, workspace_id=workspace_id
+            infinite_loop=infinite, workspace_id=workspace_id, spec_mode=spec_mode
         )
     
     try:

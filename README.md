@@ -1,6 +1,6 @@
 # Pylon
 
-A modular CLI tool for managing development sessions with iTerm2. Supports Claude Code, Gemini, and Codex CLI tools for multi-agent AI orchestration.
+A powerful multi-agent orchestration system for iTerm2. Manage teams of AI agents (Claude Code, Gemini, Codex) working together on complex projects with automatic coordination, task delegation, and spec-driven development.
 
 ## Installation
 
@@ -35,24 +35,54 @@ pip install -e .
 
 ## Usage
 
-### Creating Sessions
+### 🚀 Quick Shortcut: Just use `pylon`!
 
-Create iTerm2 windows with multiple panes:
+**You can now use `pylon` directly instead of `pylon create`:**
 
 ```bash
-# Create Claude Code session (default)
-pylon create
+# These are equivalent:
+pylon myproject --claude-code         # ✅ New shortcut!
+pylon create myproject --claude-code  # Traditional way
 
-# Create Gemini session
-pylon create --gemini
+# More examples:
+pylon test --panes 3                  # Creates workspace with 3 agents
+pylon backend --vibe                  # Quick vibe mode workspace
+pylon frontend --spec                 # Spec-driven workspace
+```
 
-# Create Codex session
-pylon create --codex
+### Quick Start
 
-# Create with custom window alias
-pylon create manager_workspace --claude-code
-pylon create ai_assistant --gemini
-pylon create dev_team --codex
+```bash
+# Create workspaces using the shortcut
+pylon myproject --claude-code        # Create with Claude Code (spec mode by default)
+pylon quicktest --vibe --claude-code # Create in vibe mode for rapid prototyping
+pylon formal --spec --claude-code    # Explicitly use spec-driven mode
+
+# Traditional create command still works
+pylon create myproject --claude-code  
+```
+
+### Creating Sessions
+
+Create multi-agent workspaces with automatic orchestration:
+
+```bash
+# Create Claude Code workspace (default is spec-driven mode)
+pylon myproject --claude-code
+
+# Create in vibe mode for quick prototyping
+pylon quicktest --vibe --claude-code
+
+# Create with Gemini
+pylon project --gemini
+
+# Create with Codex
+pylon team --codex
+
+# Create with custom workspace names
+pylon backend-system --claude-code
+pylon frontend-app --gemini
+pylon data-pipeline --codex
 
 # Create with specific model (Claude Code only)
 pylon create --claude-code --model opus
@@ -86,9 +116,9 @@ pylon create --gemini --panes 2 --prompt "create a REST API with Go"  # Auto-wai
 pylon create --codex --panes 2 --prompt "build a microservice architecture"  # Codex handles initial message
 
 # Multi-line prompt example
-pylon create analysis --claude-code --prompt "analyze this data:\n1. Sales figures\n2. Customer feedback"
-pylon create research --gemini --prompt "research these topics:\n1. Machine learning trends\n2. Cloud architecture patterns"
-pylon create architecture --codex --prompt "design these systems:\n1. Event-driven architecture\n2. Distributed caching layer"
+pylon analysis --claude-code --prompt "analyze this data:\n1. Sales figures\n2. Customer feedback"
+pylon research --gemini --prompt "research these topics:\n1. Machine learning trends\n2. Cloud architecture patterns"
+pylon architecture --codex --prompt "design these systems:\n1. Event-driven architecture\n2. Distributed caching layer"
 
 # Infinite improvement loop mode
 pylon create project --claude-code --infinite
@@ -129,6 +159,52 @@ The command outputs JSON with session information including aliases:
 }
 ```
 
+### Multi-Agent Orchestration
+
+Pylon creates a sophisticated multi-agent system where:
+- **Orchestrator** (always position 0) manages the entire workspace
+- **Spec-Agent** (position 1 in spec mode) handles requirements, design, and task planning
+- **Specialist Agents** execute specific implementation tasks
+
+#### Development Modes
+
+**Spec-Driven Mode (Default)**
+```bash
+# Creates orchestrator who immediately spawns spec-agent
+pylon myproject --claude-code --spec  # or just: pylon myproject --claude-code
+
+# Workflow:
+# 1. Orchestrator creates spec-agent
+# 2. Spec-agent creates requirements, design, and task documents
+# 3. Orchestrator spawns implementation agents based on tasks
+# 4. All agents collaborate to complete the project
+```
+
+**Vibe Mode (Quick Prototyping)**
+```bash
+# Creates orchestrator without spec-agent for rapid development
+pylon quickproject --claude-code --vibe
+
+# Workflow:
+# 1. Orchestrator directly creates implementation agents
+# 2. Faster start, less formal planning
+# 3. Good for experiments and small projects
+```
+
+#### Agent Communication
+
+Agents communicate using human-readable aliases:
+```bash
+# Message format: From: sender-alias(sender-id) To: recipient-alias(recipient-id)
+# Example: From: orchestrator(workspace_0) To: backend-dev(workspace_1)
+
+# Agents automatically get meaningful aliases:
+# - orchestrator: Always the workspace manager
+# - spec-agent: Requirements and design specialist
+# - backend-dev, frontend-dev, database-engineer: Role-based aliases
+# - No more "specialist-1-2" generic names!
+```
+
 ### Managing Sessions
 
 List active sessions:
@@ -137,33 +213,37 @@ List active sessions:
 pylon list
 ```
 
-Add panes to existing windows:
+Add agents to existing workspaces:
 ```bash
-# Add Claude Code pane to existing window
-pylon add agent_0 --claude-code
+# Add spec-agent to workspace (for spec-driven development)
+pylon add myproject --spec-agent
 
-# Add Gemini pane to existing window
-pylon add agent_0 --gemini
+# Add Claude Code specialist
+pylon add myproject --claude-code
 
-# Add Codex pane to existing window
-pylon add agent_0 --codex
+# Add with custom alias and role
+pylon add myproject --claude-code --alias backend-dev --role "Backend API development"
 
-# Add pane with specific model
-pylon add agent_0 --claude-code --model opus
-pylon add agent_0 --claude-code --model sonnet
+# Add Gemini agent
+pylon add myproject --gemini
 
-# Add pane with custom command
-pylon add agent_0 --command "python"
+# Add Codex agent
+pylon add myproject --codex
 
-# Add to custom-named window
-pylon add manager_workspace --claude-code
-pylon add ai_assistant --gemini
-pylon add dev_team --codex
+# Add with specific model
+pylon add myproject --claude-code --model opus
+pylon add myproject --claude-code --model sonnet
 
-# Add pane with initial prompt
-pylon add agent_0 --claude-code --prompt "help me debug this Python function"
-pylon add agent_0 --gemini --prompt "optimize this database query"
-pylon add agent_0 --codex --prompt "refactor this codebase for better performance"
+# Add with custom command
+pylon add myproject --command "python"
+
+# Add with initial prompt and system instructions
+pylon add myproject --claude-code --append-system-prompt "You are a database expert. Focus on PostgreSQL optimization."
+
+# Add agents with specialized roles
+pylon add myproject --claude-code --alias security-engineer --role "Security auditing and implementation"
+pylon add myproject --gemini --alias ml-engineer --role "Machine learning model development"
+pylon add myproject --codex --alias devops-engineer --role "CI/CD and infrastructure"
 ```
 
 Close sessions using aliases:
@@ -426,17 +506,26 @@ Pylon supports both automatic and custom aliases:
 
 ## Features
 
+### Core Orchestration
+- **Multi-Agent System**: Sophisticated orchestrator-specialist architecture with automatic coordination
+- **Spec-Driven Development**: Built-in spec-agent for requirements, design, and task planning
+- **Smart Delegation**: Orchestrator NEVER implements - always delegates to specialist agents
+- **Human-Readable Aliases**: Agents get meaningful names like 'backend-dev', 'frontend-dev', not 'specialist-1-2'
+- **Unified Communication**: Clean message format with From/To addressing using aliases
+
+### Development Modes
+- **Spec Mode (Default)**: Full requirements → design → implementation workflow with spec-agent
+- **Vibe Mode**: Quick prototyping without formal specs, direct implementation
+- **Shortcut Command**: `pylon` equals `pylon create` for faster workspace creation
+
+### Technical Features
 - **Auto-sync**: Database automatically syncs with iTerm2 state before each command
-- **Flexible creation**: Create windows with 1 or more panes (default: 1)
-- **Dynamic expansion**: Add panes to existing windows on demand
-- **Smart tracking**: Tracks window and pane status automatically
-- **Custom aliases**: Use meaningful names instead of generic agent_0
-- **Smart indexing**: Window numbers reset to 0 when all windows are closed
-- **Grid layout fix**: Correctly creates the requested number of panes in grid layout
-- **Batch operations**: Close multiple windows/panes in a single command
+- **Flexible creation**: Create workspaces with multiple agents (default: 1)
+- **Dynamic expansion**: Add agents to existing workspaces on demand
+- **Smart tracking**: Tracks workspace and agent status automatically
+- **Custom aliases**: Use meaningful names for workspaces and agents
+- **Batch operations**: Close multiple workspaces/agents in a single command
 - **JSON automation**: Execute complex operations from JSON configuration files
-- **iTerm2 naming**: Window titles and session names reflect your custom aliases
-- **Flexible close syntax**: Support for window_pane notation (e.g., workspace_tom)
 - **Multi-AI support**: Compatible with Claude Code, Gemini, and Codex CLI tools
 - **Communication history**: Track all agent interactions in JSONL format
 - **Infinite improvement loop**: Continuous autonomous project enhancement with --infinite flag
@@ -456,6 +545,17 @@ Pylon stores data in multiple locations:
 - iTerm2 Python API enabled (iTerm2 → Preferences → General → Magic → Enable Python API)
 - Python 3.8+
 
+## Important: Orchestrator Behavior
+
+The orchestrator (position 0) in every workspace follows strict delegation rules:
+- **NEVER writes code** - Always creates developer agents
+- **NEVER implements features** - Delegates all implementation work
+- **NEVER debugs directly** - Spawns debugging specialists
+- **ALWAYS delegates** - Every task goes to specialist agents
+- **ONLY orchestrates** - Planning, coordinating, and managing
+
+This ensures proper multi-agent collaboration and prevents the orchestrator from becoming a bottleneck.
+
 ## Documentation
 
 ### Core Concepts
@@ -467,10 +567,12 @@ Pylon stores data in multiple locations:
 - [Quick Reference Guide](docs/QUICK_REFERENCE.md) - Essential commands and workflows for orchestrators and specialists
 
 ### Key Features
+- **Spec-Driven Development** - Spec-agent creates requirements, design, and task documents in `.kiro/specs/`
 - **Team Roster System** - Automatic tracking of agents and their responsibilities in `.pylon/TEAM_ROSTER.md`
 - **Task Board System** - Dynamic task management similar to TAPD/Linear in `.pylon/tasks/`
 - **Two-Layer Memory** - Pylon files for operational tracking + CLAUDE.md for shared long-term memory
 - **Dependency Management** - Sequential agent spawning based on task dependencies
+- **Smart Agent Aliases** - Meaningful role-based names instead of generic numbers
 
 ## Development
 

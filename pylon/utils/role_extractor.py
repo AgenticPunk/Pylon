@@ -49,6 +49,7 @@ ROLE_PATTERNS = {
     
     # Default patterns
     r'(?i)orchestrator': 'orchestrator',
+    r'(?i)spec-agent': 'spec-agent',
 }
 
 # Role descriptions
@@ -84,6 +85,7 @@ ROLE_DESCRIPTIONS = {
     'network-engineer': 'Network configuration',
     'sre-engineer': 'Site reliability engineering',
     'orchestrator': 'Team coordination and task delegation',
+    'spec-agent': 'Spec-driven development - requirements, design, and task planning',
     'dev-agent': 'General development tasks',
 }
 
