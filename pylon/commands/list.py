@@ -5,10 +5,10 @@ import json
 import sys
 from pylon.utils.db_manager import DatabaseManager
 
-@click.command()
+@click.command(name='list')
 @click.option('--json', 'json_output', is_flag=True, help='Output in JSON format')
 @click.option('--workspace', '-w', help='Filter by specific workspace')
-def list(json_output, workspace):
+def list_command(json_output, workspace):
     """List all active workspaces and their agents in hierarchical view.
     
     Shows the workspace > window > pane hierarchy:
@@ -17,16 +17,28 @@ def list(json_output, workspace):
     - Panes host individual agents
     - Orchestrator (position 0) manages the entire workspace
     """
-    # Sync is now automatic before every command
+    # Initialize database
     db = DatabaseManager()
     
-    # Run async sync
-    async def sync_and_list(connection):
-        from pylon.utils.sync import sync_before_command
-        await sync_before_command(connection)
+    # Skip iTerm2 sync on Python 3.13 due to compatibility issues
+    import sys
+    if sys.version_info[:2] != (3, 13):
+        # Run async sync for other Python versions
+        async def sync_and_list(connection):
+            from pylon.utils.sync import sync_before_command
+            await sync_before_command(connection)
+        
+        import iterm2
+        try:
+            iterm2.run_until_complete(sync_and_list)
+        except Exception as e:
+            # Handle connection errors gracefully
+            error_str = str(e) if e else "Unknown error"
+            if "recursion" not in error_str.lower() and "buffer" not in error_str.lower():
+                print(f"Warning: Could not sync with iTerm2: {error_str}")
     
-    import iterm2
-    iterm2.run_until_complete(sync_and_list)
+    # Clean up empty workspaces
+    db.cleanup_empty_workspaces()
     
     try:
         # Get all active workspaces
@@ -87,13 +99,13 @@ def list(json_output, workspace):
                 print("No active workspaces found.")
                 return
             
-            print(f"\n🏢 Active Workspaces ({len(workspaces)})\n" + "="*50)
+            print(f"\nActive Workspaces ({len(workspaces)})\n" + "="*50)
             
             for ws in workspaces:
                 ws_name = ws.get('workspace', ws.get('workspace_name', 'Unknown'))
                 ws_id = ws.get('workspace_id', 'N/A')
                 
-                print(f"\n📦 WORKSPACE: {ws_name}")
+                print(f"\nWORKSPACE: {ws_name}")
                 print(f"   ID: {ws_id}")
                 
                 # Count total agents
@@ -115,22 +127,22 @@ def list(json_output, workspace):
                 # Show windows and agents
                 for window_name, window_data in ws.get('windows', {}).items():
                     agents = window_data.get('agents', [])
-                    print(f"\n   📂 Window: {window_name}")
+                    print(f"\n   Window: {window_name}")
                     print(f"      Agents ({len(agents)}):")
                     
                     for agent in agents:
-                        role_icon = "👑" if agent['role'] == 'orchestrator' else "🤖"
-                        watch_indicator = " 👁️" if agent.get('watch') else ""
+                        role_icon = "[O]" if agent['role'] == 'orchestrator' else "[A]"
+                        watch_indicator = " [W]" if agent.get('watch') else ""
                         print(f"      {role_icon} {agent['name']}{watch_indicator}")
                         print(f"         └─ {agent['command']}")
             
             print("\n" + "="*50)
-            print("\n💡 Tips:")
+            print("\nTips:")
             print("  - Use 'pylon add <workspace>' to add agents")
             print("  - Use 'pylon send-prompt <agent> <message>' to communicate")
             print("  - Use 'pylon close <agent>' to close specific agents")
-            print("  - Orchestrator (👑) manages the entire workspace")
-            print("  - Watch mode (👁️) indicates auto-continuation is enabled")
+            print("  - Orchestrator [O] manages the entire workspace")
+            print("  - Watch mode [W] indicates auto-continuation is enabled")
             print()
         
     except Exception as e:
@@ -142,6 +154,4 @@ def list(json_output, workspace):
             }))
         else:
             print(f"\nError: {str(e)}")
-            import traceback
-            print(f"Debug info: {traceback.format_exc()}")
         sys.exit(1)

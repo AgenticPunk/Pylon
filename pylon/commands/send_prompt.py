@@ -317,10 +317,14 @@ def send_prompt(alias, prompt, no_enter, force, sender):
         }))
         sys.exit(1)
     except Exception as e:
-        import traceback
-        print(json.dumps({
+        error_data = {
             "status": "error",
-            "message": f"Failed to send prompt: {str(e)}",
-            "traceback": traceback.format_exc()
-        }, indent=2))
+            "message": f"Failed to send prompt: {str(e)}"
+        }
+        # Skip traceback in Python 3.13 due to recursion issue
+        import sys
+        if sys.version_info[:2] != (3, 13):
+            import traceback
+            error_data["traceback"] = traceback.format_exc()
+        print(json.dumps(error_data, indent=2))
         sys.exit(1)

@@ -12,7 +12,7 @@ def cli():
 # Register commands
 cli.add_command(create.create)
 cli.add_command(close.close)
-cli.add_command(list.list)
+cli.add_command(list.list_command)
 cli.add_command(add.add)
 cli.add_command(execute.execute)
 cli.add_command(send_prompt.send_prompt)

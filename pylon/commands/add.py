@@ -368,6 +368,9 @@ def add(workspace, claude_code, gemini, codex, command, prompt, watch, max_turns
         result = await add_pane_to_window(connection, target_window, session_type, command, initial_prompt=prompt, watch=watch)
     
     try:
+        # Set higher recursion limit for Python 3.13
+        if sys.version_info[:2] == (3, 13):
+            sys.setrecursionlimit(10000)
         iterm2.run_until_complete(run)
         # Output success
         print(json.dumps({
@@ -379,6 +382,12 @@ def add(workspace, claude_code, gemini, codex, command, prompt, watch, max_turns
         print(json.dumps({
             "status": "error",
             "message": str(e)
+        }))
+        sys.exit(1)
+    except RecursionError:
+        print(json.dumps({
+            "status": "error",
+            "message": "Python 3.13 recursion error with iTerm2. Please try again or use a different Python version."
         }))
         sys.exit(1)
     except Exception as e:

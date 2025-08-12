@@ -245,7 +245,7 @@ def execute_close(data):
 
 def execute_list(data):
     """Execute list command from JSON."""
-    from pylon.commands.list import list as list_cmd
+    from pylon.commands.list import list_command as list_cmd
     from click.testing import CliRunner
     
     runner = CliRunner()

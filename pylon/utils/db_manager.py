@@ -354,6 +354,26 @@ class DatabaseManager:
                 pane_alias = custom_alias
             else:
                 pane_alias = f"{window_alias}_{pane_index}"
+                
+                # Check if auto-generated alias already exists
+                existing = conn.execute(
+                    "SELECT COUNT(*) FROM panes WHERE alias = ? AND status = 'active'",
+                    (pane_alias,)
+                ).fetchone()[0]
+                
+                if existing > 0:
+                    # Find a unique alias by incrementing the index
+                    original_index = pane_index
+                    while existing > 0:
+                        pane_index += 1
+                        pane_alias = f"{window_alias}_{pane_index}"
+                        existing = conn.execute(
+                            "SELECT COUNT(*) FROM panes WHERE alias = ? AND status = 'active'",
+                            (pane_alias,)
+                        ).fetchone()[0]
+                
+                # Clean up any closed records with this alias
+                conn.execute("DELETE FROM panes WHERE alias = ? AND status = 'closed'", (pane_alias,))
             
             conn.execute(
                 """INSERT INTO panes 
@@ -583,3 +603,27 @@ class DatabaseManager:
                 "UPDATE workspaces SET status = 'closed' WHERE workspace_id = ?",
                 (workspace_id,)
             )
+    
+    def cleanup_empty_workspaces(self):
+        """Clean up workspaces with no active windows or agents."""
+        with sqlite3.connect(self.db_path) as conn:
+            # Check if workspaces table exists
+            cursor = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='workspaces'")
+            if not cursor.fetchone():
+                return
+            
+            # Find workspaces with no active windows
+            empty_workspaces = conn.execute("""
+                SELECT workspace_id FROM workspaces 
+                WHERE status = 'active' 
+                AND workspace_id NOT IN (
+                    SELECT DISTINCT workspace_id FROM windows WHERE status = 'active'
+                )
+            """).fetchall()
+            
+            # Mark them as closed
+            for (workspace_id,) in empty_workspaces:
+                conn.execute(
+                    "UPDATE workspaces SET status = 'closed' WHERE workspace_id = ?",
+                    (workspace_id,)
+                )
