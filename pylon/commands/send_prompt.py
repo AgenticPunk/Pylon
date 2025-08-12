@@ -38,16 +38,21 @@ def normalize_address(alias, db):
         if human_alias:
             return f"{human_alias}({technical_alias})"
         else:
-            # Fallback for agents without human alias
+            # Fallback for agents without human alias - use meaningful defaults
             if technical_alias.endswith('_0'):
                 return f"orchestrator({technical_alias})"
             else:
-                # Extract index for default naming
+                # Extract index for meaningful default naming
                 match = re.search(r'_(\d+)$', technical_alias)
                 if match:
-                    index = match.group(1)
-                    return f"specialist-{index}({technical_alias})"
-                return technical_alias
+                    index = int(match.group(1))
+                    # Default roles that make sense
+                    default_roles = ['backend-dev', 'frontend-dev', 'database-engineer', 
+                                   'test-engineer', 'devops-engineer', 'api-developer',
+                                   'ui-designer', 'integration-dev']
+                    role_index = (index - 1) % len(default_roles) if index > 0 else 0
+                    return f"{default_roles[role_index]}({technical_alias})"
+                return f"dev-agent({technical_alias})"
     
     # If not found in DB, return original
     return alias

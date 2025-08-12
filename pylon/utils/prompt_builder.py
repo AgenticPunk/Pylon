@@ -211,16 +211,27 @@ class PromptBuilder:
             human_alias = 'orchestrator'
             role_description = 'Workspace orchestrator - manages all agents and coordinates work'
         else:
-            # Extract index for specialists
+            # Extract index for specialists and assign meaningful roles
             import re
             match = re.search(r'_(\d+)$', agent_name)
             if match:
-                index = match.group(1)
-                human_alias = f'specialist-{index}'
-                role_description = f'Specialist agent {index}'
+                index = int(match.group(1))
+                # Meaningful default roles based on position
+                default_roles = [
+                    ('backend-dev', 'Backend development and APIs'),
+                    ('frontend-dev', 'Frontend and UI development'),
+                    ('database-engineer', 'Database design and optimization'),
+                    ('test-engineer', 'Testing and quality assurance'),
+                    ('devops-engineer', 'Infrastructure and deployment'),
+                    ('api-developer', 'API design and implementation'),
+                    ('ui-designer', 'User interface design'),
+                    ('integration-dev', 'System integration')
+                ]
+                role_index = (index - 1) % len(default_roles) if index > 0 else 0
+                human_alias, role_description = default_roles[role_index]
             else:
-                human_alias = agent_name
-                role_description = 'Agent'
+                human_alias = 'dev-agent'
+                role_description = 'Development and implementation'
         
         # Prepare context for formatting
         agent_id = f"{agent_name}_{workspace_id}"

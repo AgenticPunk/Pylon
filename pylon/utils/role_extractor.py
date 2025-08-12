@@ -6,68 +6,85 @@ from typing import Tuple, Optional
 # Common role patterns and their human-readable aliases
 ROLE_PATTERNS = {
     # Development roles
-    r'(?i)(backend|back-end|api|server|database).*developer': 'backend-developer',
-    r'(?i)(frontend|front-end|ui|ux|react|vue|angular).*developer': 'frontend-developer',
-    r'(?i)(fullstack|full-stack).*developer': 'fullstack-developer',
-    r'(?i)mobile.*developer': 'mobile-developer',
-    r'(?i)(devops|infrastructure|deployment|ci/cd)': 'devops-engineer',
-    r'(?i)database.*(architect|designer|admin)': 'database-architect',
+    r'(?i)(backend|back-end|api|server)': 'backend-dev',
+    r'(?i)(frontend|front-end|ui|react|vue|angular|web)': 'frontend-dev',
+    r'(?i)(fullstack|full-stack)': 'fullstack-dev',
+    r'(?i)(mobile|ios|android|flutter|react.native)': 'mobile-dev',
+    r'(?i)(devops|infrastructure|deployment|ci/cd|pipeline)': 'devops-engineer',
+    r'(?i)(database|sql|postgres|mysql|mongodb)': 'database-engineer',
     
-    # Specialized roles
-    r'(?i)security.*(engineer|specialist|expert)': 'security-specialist',
-    r'(?i)test.*(engineer|specialist|qa)': 'test-engineer',
-    r'(?i)(performance|optimization).*(engineer|specialist)': 'performance-engineer',
-    r'(?i)data.*(scientist|analyst|engineer)': 'data-specialist',
-    r'(?i)(ml|machine learning|ai).*(engineer|specialist)': 'ml-engineer',
+    # Design and UX
+    r'(?i)(ui|user.interface).*(design|designer)': 'ui-designer',
+    r'(?i)(ux|user.experience).*(design|designer)': 'ux-designer',
+    r'(?i)(design|designer)': 'designer',
+    r'(?i)(product|pm|manager)': 'product-manager',
     
-    # Architecture and design
-    r'(?i)(system|software|solution).*architect': 'system-architect',
-    r'(?i)(ui|ux|user).*(designer|specialist)': 'ui-ux-designer',
-    r'(?i)technical.*lead': 'tech-lead',
+    # Specialized engineering
+    r'(?i)(security|cybersecurity|infosec)': 'security-engineer',
+    r'(?i)(test|testing|qa|quality)': 'test-engineer',
+    r'(?i)(performance|optimization|speed)': 'performance-engineer',
+    r'(?i)(data|analytics|etl)': 'data-engineer',
+    r'(?i)(ml|machine.learning|ai|artificial)': 'ml-engineer',
+    r'(?i)(game|gaming)': 'game-developer',
+    r'(?i)(embedded|iot|firmware)': 'embedded-dev',
+    
+    # Architecture and leadership
+    r'(?i)(architect|architecture)': 'architect',
+    r'(?i)(lead|principal|senior)': 'tech-lead',
+    r'(?i)(manager|management)': 'engineering-manager',
     
     # Specific tasks
-    r'(?i)(refactor|refactoring).*specialist': 'refactoring-specialist',
-    r'(?i)(debug|debugging|bug).*specialist': 'debugging-specialist',
-    r'(?i)(review|code review)': 'code-reviewer',
-    r'(?i)(document|documentation).*specialist': 'documentation-specialist',
+    r'(?i)(refactor|refactoring|cleanup)': 'refactoring-expert',
+    r'(?i)(debug|debugging|troubleshoot)': 'debug-specialist',
+    r'(?i)(review|reviewer)': 'code-reviewer',
+    r'(?i)(document|documentation|docs)': 'docs-writer',
+    r'(?i)(integration|integrate)': 'integration-dev',
+    r'(?i)(api|rest|graphql)': 'api-developer',
     
     # Infrastructure
-    r'(?i)(cloud|aws|azure|gcp).*engineer': 'cloud-engineer',
-    r'(?i)(kubernetes|k8s|docker|container)': 'container-specialist',
-    r'(?i)network.*engineer': 'network-engineer',
+    r'(?i)(cloud|aws|azure|gcp)': 'cloud-engineer',
+    r'(?i)(kubernetes|k8s|docker|container)': 'container-engineer',
+    r'(?i)(network|networking)': 'network-engineer',
+    r'(?i)(sre|reliability)': 'sre-engineer',
     
     # Default patterns
     r'(?i)orchestrator': 'orchestrator',
-    r'(?i)specialist': 'specialist',
-    r'(?i)agent': 'agent',
 }
 
 # Role descriptions
 ROLE_DESCRIPTIONS = {
-    'backend-developer': 'Backend API and server-side development',
-    'frontend-developer': 'Frontend UI and client-side development',
-    'fullstack-developer': 'Full-stack development across frontend and backend',
-    'mobile-developer': 'Mobile application development',
-    'devops-engineer': 'DevOps, CI/CD, and infrastructure automation',
-    'database-architect': 'Database design and optimization',
-    'security-specialist': 'Security analysis and implementation',
+    'backend-dev': 'Backend API and server-side development',
+    'frontend-dev': 'Frontend UI and client-side development',
+    'fullstack-dev': 'Full-stack development across all layers',
+    'mobile-dev': 'Mobile application development',
+    'devops-engineer': 'DevOps, CI/CD, and infrastructure',
+    'database-engineer': 'Database design and optimization',
+    'ui-designer': 'User interface design and aesthetics',
+    'ux-designer': 'User experience design and flow',
+    'designer': 'Design and visual creation',
+    'product-manager': 'Product strategy and management',
+    'security-engineer': 'Security implementation and auditing',
     'test-engineer': 'Testing, QA, and test automation',
-    'performance-engineer': 'Performance optimization and tuning',
-    'data-specialist': 'Data analysis and engineering',
-    'ml-engineer': 'Machine learning and AI development',
-    'system-architect': 'System architecture and design',
-    'ui-ux-designer': 'User interface and experience design',
-    'tech-lead': 'Technical leadership and architecture decisions',
-    'refactoring-specialist': 'Code refactoring and modernization',
-    'debugging-specialist': 'Debugging and issue resolution',
-    'code-reviewer': 'Code review and quality assurance',
-    'documentation-specialist': 'Documentation and technical writing',
-    'cloud-engineer': 'Cloud infrastructure and services',
-    'container-specialist': 'Container orchestration and management',
-    'network-engineer': 'Network configuration and management',
+    'performance-engineer': 'Performance optimization',
+    'data-engineer': 'Data pipelines and analytics',
+    'ml-engineer': 'Machine learning and AI',
+    'game-developer': 'Game development and mechanics',
+    'embedded-dev': 'Embedded systems and IoT',
+    'architect': 'System architecture and design',
+    'tech-lead': 'Technical leadership',
+    'engineering-manager': 'Engineering team management',
+    'refactoring-expert': 'Code refactoring and cleanup',
+    'debug-specialist': 'Debugging and troubleshooting',
+    'code-reviewer': 'Code review and quality',
+    'docs-writer': 'Documentation and guides',
+    'integration-dev': 'System integration',
+    'api-developer': 'API design and development',
+    'cloud-engineer': 'Cloud infrastructure',
+    'container-engineer': 'Container orchestration',
+    'network-engineer': 'Network configuration',
+    'sre-engineer': 'Site reliability engineering',
     'orchestrator': 'Team coordination and task delegation',
-    'specialist': 'Specialized technical tasks',
-    'agent': 'General development tasks',
+    'dev-agent': 'General development tasks',
 }
 
 
@@ -123,7 +140,7 @@ def extract_role_from_prompt(prompt: str, agent_name: str = None) -> Tuple[str, 
         elif 'migration' in prompt_lower:
             return 'migration-specialist', 'Data and system migration'
     
-    # Default based on agent index if provided
+    # Smart defaults based on agent index if provided
     if agent_name:
         match = re.search(r'_(\d+)$', agent_name)
         if match:
@@ -131,10 +148,25 @@ def extract_role_from_prompt(prompt: str, agent_name: str = None) -> Tuple[str, 
             if index == 0:
                 return 'orchestrator', 'Team coordination and task delegation'
             else:
-                return f'specialist-{index}', f'Specialist for assigned tasks'
+                # Generate meaningful default names based on index
+                default_roles = [
+                    ('backend-dev', 'Backend development and APIs'),
+                    ('frontend-dev', 'Frontend and UI development'),
+                    ('database-engineer', 'Database design and optimization'),
+                    ('test-engineer', 'Testing and quality assurance'),
+                    ('devops-engineer', 'Infrastructure and deployment'),
+                    ('api-developer', 'API design and implementation'),
+                    ('ui-designer', 'User interface design'),
+                    ('integration-dev', 'System integration'),
+                    ('security-engineer', 'Security implementation'),
+                    ('performance-engineer', 'Performance optimization')
+                ]
+                # Use index to pick a role (cycle through if index is large)
+                role_index = (index - 1) % len(default_roles)
+                return default_roles[role_index]
     
-    # Final fallback
-    return 'specialist', 'General development tasks'
+    # Final fallback - try to be more specific
+    return 'dev-agent', 'Development and implementation tasks'
 
 
 def suggest_role_from_command(command: str) -> Tuple[Optional[str], Optional[str]]:
