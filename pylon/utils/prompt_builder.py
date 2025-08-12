@@ -817,39 +817,47 @@ pylon close {agent_name}
 - **Your Technical Name**: {agent_name}
 - **Your Human Alias**: {human_alias}
 - **Your Role**: {role_description}
+- **YOUR ADDRESS**: {human_alias}({agent_name})
 
-**CRITICAL RULE**: 
-- You are "{human_alias}" 
-- ALWAYS use "From: {human_alias}" in ALL messages
-- NEVER use "From: {agent_name}"
-- If you don't know your alias, you are likely "orchestrator" if you end with _0
+**CRITICAL ADDRESSING RULES**: 
+- Your address is: {human_alias}({agent_name})
+- ALWAYS use "From: {human_alias}({agent_name})" in messages
+- Recipients also use format: human-alias(agent-id)
+- Example: "From: backend-developer(workspace_1) - STATUS: working"
 
-### DISCOVERING YOUR TEAMMATES:
-**ALWAYS** run `pylon list` before communicating to see who exists:
+### DISCOVERING YOUR TEAMMATES - CRITICAL:
+**ALWAYS** run `pylon list` BEFORE sending any message to get correct addresses:
 ```bash
-# First, check who's available:
+# MUST RUN THIS to see actual agent addresses:
 pylon list
 
-# Example output shows actual teammates:
-# workspace_0 (orchestrator) - Team coordination
-# workspace_1 (backend-developer) - Backend API development  
-# workspace_2 (frontend-developer) - Frontend UI development
-# workspace_3 (database-architect) - Database design
+# Output shows addresses in format: human-alias(agent-id)
+# Example:
+#   [O] orchestrator(workspace_1755005575_0)
+#       ├─ Role: Workspace orchestrator
+#       ├─ Address: orchestrator(workspace_1755005575_0)
+#   [A] backend-developer(workspace_1755005575_1)
+#       ├─ Role: Backend API development
+#       ├─ Address: backend-developer(workspace_1755005575_1)
 ```
+
+**NEVER guess addresses - ALWAYS check `pylon list` first!**
 
 ### COMMUNICATION PROTOCOL:
 ```bash
-# ALWAYS use human aliases in your messages:
-pylon send-prompt orchestrator "From: {human_alias} - STATUS: working on authentication API"
-pylon send-prompt backend-developer "From: {human_alias} - Need database schema for users table"
+# Step 1: Check who exists
+pylon list
 
-# MULTI-TARGET MESSAGES (group communication):
-pylon send-prompt dummy --to "backend-developer,frontend-developer" "From: {human_alias} - API ready at /api/v1"
-pylon send-prompt dummy --to "orchestrator,test-engineer" "From: {human_alias} - Found critical bug in auth"
+# Step 2: Use the EXACT address from pylon list output
+pylon send-prompt "orchestrator(workspace_1755005575_0)" "From: {human_alias}({agent_name}) - STATUS: working"
+pylon send-prompt "backend-developer(workspace_1755005575_1)" "From: {human_alias}({agent_name}) - Need schema"
 
-# NEVER use technical names in From field:
-# WRONG: "From: {agent_name}" 
-# RIGHT: "From: {human_alias}"
+# MULTI-TARGET MESSAGES (use addresses from pylon list):
+pylon send-prompt dummy --to "backend-developer(workspace_1_1),frontend-developer(workspace_1_2)" "From: {human_alias}({agent_name}) - API ready"
+
+# FORMAT: Always human-alias(agent-id)
+# WRONG: "From: specialist-1" 
+# RIGHT: "From: backend-developer(workspace_1755005575_1)"
 ```
 
 ### PRIORITY RULES:

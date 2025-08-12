@@ -140,22 +140,29 @@ def list_command(json_output, workspace):
                         human_alias = pane_info.get('human_alias', '') if pane_info else ''
                         role_desc = pane_info.get('role_description', '') if pane_info else ''
                         
-                        # Display with human alias if available
+                        # Display with unified format: human-alias(agent-id)
                         if human_alias:
-                            print(f"      {role_icon} {agent['name']} ({human_alias}){watch_indicator}")
+                            # Unified format for addressing
+                            address = f"{human_alias}({agent['name']})"
+                            print(f"      {role_icon} {address}{watch_indicator}")
                             if role_desc:
                                 print(f"         ├─ Role: {role_desc}")
+                            print(f"         ├─ Address: {address}")
                             print(f"         └─ Command: {agent['command']}")
                         else:
+                            # Fallback if no human alias
                             print(f"      {role_icon} {agent['name']}{watch_indicator}")
-                            print(f"         └─ {agent['command']}")
+                            print(f"         ├─ Address: {agent['name']}")
+                            print(f"         └─ Command: {agent['command']}")
             
             print("\n" + "="*50)
+            print("\nAddressing Format: human-alias(agent-id)")
+            print("  Example: orchestrator(workspace_1_0)")
+            print("  Example: backend-developer(workspace_1_1)")
             print("\nTips:")
-            print("  - Use 'pylon add <workspace>' to add agents")
-            print("  - Use 'pylon send-prompt <alias> <message>' to communicate")
-            print("    You can use either technical (workspace_1) or human (backend-developer) aliases")
-            print("  - Use 'pylon close <alias>' to close specific agents")
+            print("  - Use 'pylon send-prompt <address> <message>' to communicate")
+            print("  - Address format: human-alias(agent-id) or just alias")
+            print("  - Use 'pylon list' to see all agent addresses")
             print("  - Orchestrator [O] manages the entire workspace")
             print("  - Watch mode [W] indicates auto-continuation is enabled")
             print()

@@ -16,7 +16,7 @@ async def send_prompt_to_session(connection, alias, prompt_text, no_enter=False,
     
     Args:
         connection: iTerm2 connection
-        alias: Session alias to send to
+        alias: Session alias to send to (supports format: human-alias(agent-id))
         prompt_text: Text to send
         no_enter: If True, don't send carriage return
         force: If True, bypass queue and send immediately
@@ -26,6 +26,16 @@ async def send_prompt_to_session(connection, alias, prompt_text, no_enter=False,
         # Skip sync for faster execution - we'll work with cached data
         db = DatabaseManager()
         app = await iterm2.async_get_app(connection)
+        
+        # Parse unified address format: human-alias(agent-id)
+        import re
+        unified_match = re.match(r'^(.+)\((.+)\)$', alias)
+        if unified_match:
+            # Extract human alias and agent ID
+            human_alias_part = unified_match.group(1)
+            agent_id_part = unified_match.group(2)
+            # Try agent ID first (more reliable)
+            alias = agent_id_part
         
         # Check if alias is a window or pane
         window_info = db.get_window_by_alias(alias)
