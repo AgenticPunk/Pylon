@@ -133,14 +133,29 @@ def list_command(json_output, workspace):
                     for agent in agents:
                         role_icon = "[O]" if agent['role'] == 'orchestrator' else "[A]"
                         watch_indicator = " [W]" if agent.get('watch') else ""
-                        print(f"      {role_icon} {agent['name']}{watch_indicator}")
-                        print(f"         └─ {agent['command']}")
+                        
+                        # Get human alias if available
+                        db = DatabaseManager()
+                        pane_info = db.get_pane_by_alias(agent['name'])
+                        human_alias = pane_info.get('human_alias', '') if pane_info else ''
+                        role_desc = pane_info.get('role_description', '') if pane_info else ''
+                        
+                        # Display with human alias if available
+                        if human_alias:
+                            print(f"      {role_icon} {agent['name']} ({human_alias}){watch_indicator}")
+                            if role_desc:
+                                print(f"         ├─ Role: {role_desc}")
+                            print(f"         └─ Command: {agent['command']}")
+                        else:
+                            print(f"      {role_icon} {agent['name']}{watch_indicator}")
+                            print(f"         └─ {agent['command']}")
             
             print("\n" + "="*50)
             print("\nTips:")
             print("  - Use 'pylon add <workspace>' to add agents")
-            print("  - Use 'pylon send-prompt <agent> <message>' to communicate")
-            print("  - Use 'pylon close <agent>' to close specific agents")
+            print("  - Use 'pylon send-prompt <alias> <message>' to communicate")
+            print("    You can use either technical (workspace_1) or human (backend-developer) aliases")
+            print("  - Use 'pylon close <alias>' to close specific agents")
             print("  - Orchestrator [O] manages the entire workspace")
             print("  - Watch mode [W] indicates auto-continuation is enabled")
             print()

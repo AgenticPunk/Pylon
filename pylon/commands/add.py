@@ -150,9 +150,28 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
         import time
         workspace_id = str(int(time.time()))[:8]
     
+    # Import role extractor
+    from pylon.utils.role_extractor import extract_role_from_prompt, suggest_role_from_command
+    
     # Generate agent ID and create directory
     agent_name = f"{window_alias}_{next_index}"
     agent_id = f"{agent_name}_{workspace_id}"
+    
+    # Extract role from initial prompt or command
+    human_alias, role_description = None, None
+    
+    # First try to extract from initial prompt if provided
+    if initial_prompt:
+        human_alias, role_description = extract_role_from_prompt(initial_prompt, agent_name)
+    
+    # If no role extracted, try from command
+    if not human_alias:
+        human_alias, role_description = suggest_role_from_command(command)
+    
+    # Default if still no role
+    if not human_alias:
+        human_alias = f'specialist-{next_index}'
+        role_description = f'Specialist agent {next_index}'
     
     # Initialize agent directory manager
     agent_dir_manager = AgentDirectoryManager(window_pwd or os.getcwd())
@@ -165,7 +184,9 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
         'pane_index': next_index,
         'session_type': session_type,
         'command': command,
-        'watch_enabled': watch
+        'watch_enabled': watch,
+        'human_alias': human_alias,
+        'role_description': role_description
     }
     
     agent_dir_path = agent_dir_manager.create_agent_directory(
@@ -181,7 +202,9 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
         window_alias, 
         next_index,
         agent_id=agent_id,
-        agent_directory=str(agent_dir_path)
+        agent_directory=str(agent_dir_path),
+        human_alias=human_alias,
+        role_description=role_description
     )
     
     # Record agent creation in history
@@ -242,6 +265,8 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
         'window_alias': window_alias,
         'new_pane': {
             'alias': pane_alias,
+            'human_alias': human_alias,
+            'role_description': role_description,
             'pane_id': new_session.session_id,
             'command': command,
             'pwd': pane_info['pwd'],

@@ -51,6 +51,8 @@ class DatabaseManager:
                     window_id TEXT NOT NULL,
                     tab_id TEXT NOT NULL,
                     alias TEXT UNIQUE NOT NULL,
+                    human_alias TEXT,
+                    role_description TEXT,
                     pane_index INTEGER NOT NULL,
                     command TEXT,
                     pwd TEXT,
@@ -74,6 +76,10 @@ class DatabaseManager:
             
             conn.execute('''
                 CREATE INDEX IF NOT EXISTS idx_panes_alias ON panes(alias)
+            ''')
+            
+            conn.execute('''
+                CREATE INDEX IF NOT EXISTS idx_panes_human_alias ON panes(human_alias)
             ''')
             
             # Add migration for existing databases
@@ -104,6 +110,12 @@ class DatabaseManager:
             
             if 'agent_directory' not in columns:
                 conn.execute('ALTER TABLE panes ADD COLUMN agent_directory TEXT')
+            
+            if 'human_alias' not in columns:
+                conn.execute('ALTER TABLE panes ADD COLUMN human_alias TEXT')
+            
+            if 'role_description' not in columns:
+                conn.execute('ALTER TABLE panes ADD COLUMN role_description TEXT')
     
     def get_next_window_number(self) -> int:
         """Get the next available window number for alias."""
@@ -364,7 +376,8 @@ class DatabaseManager:
     
     def create_pane(self, pane_info: Dict, window_alias: str, pane_index: int, 
                     custom_alias: Optional[str] = None, agent_id: Optional[str] = None,
-                    agent_directory: Optional[str] = None) -> str:
+                    agent_directory: Optional[str] = None, human_alias: Optional[str] = None,
+                    role_description: Optional[str] = None) -> str:
         """Create a new pane record and return its alias."""
         with sqlite3.connect(self.db_path) as conn:
             if custom_alias:
@@ -411,25 +424,53 @@ class DatabaseManager:
                 # Clean up any closed records with this alias
                 conn.execute("DELETE FROM panes WHERE alias = ? AND status = 'closed'", (pane_alias,))
             
+            # Check if human_alias is unique if provided
+            if human_alias:
+                existing_human = conn.execute(
+                    "SELECT COUNT(*) FROM panes WHERE human_alias = ? AND status = 'active'",
+                    (human_alias,)
+                ).fetchone()[0]
+                
+                if existing_human > 0:
+                    # If human alias exists, append a number
+                    base_alias = human_alias
+                    counter = 2
+                    while existing_human > 0:
+                        human_alias = f"{base_alias}-{counter}"
+                        existing_human = conn.execute(
+                            "SELECT COUNT(*) FROM panes WHERE human_alias = ? AND status = 'active'",
+                            (human_alias,)
+                        ).fetchone()[0]
+                        counter += 1
+            
             conn.execute(
                 """INSERT INTO panes 
-                   (pane_id, window_id, tab_id, alias, pane_index, command, pwd, agent_id, agent_directory) 
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   (pane_id, window_id, tab_id, alias, human_alias, role_description, 
+                    pane_index, command, pwd, agent_id, agent_directory) 
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (pane_info['pane_id'], pane_info['window_id'], pane_info['tab_id'],
-                 pane_alias, pane_index, pane_info['command'], pane_info['pwd'],
-                 agent_id, agent_directory)
+                 pane_alias, human_alias, role_description, pane_index, 
+                 pane_info['command'], pane_info['pwd'], agent_id, agent_directory)
             )
         
         return pane_alias
     
     def get_pane_by_alias(self, alias: str) -> Optional[Dict]:
-        """Get pane information by alias."""
+        """Get pane information by technical or human alias."""
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
+            # First try technical alias
             result = conn.execute(
                 "SELECT * FROM panes WHERE alias = ? AND status = 'active'",
                 (alias,)
             ).fetchone()
+            
+            # If not found, try human alias
+            if not result:
+                result = conn.execute(
+                    "SELECT * FROM panes WHERE human_alias = ? AND status = 'active'",
+                    (alias,)
+                ).fetchone()
             
             if result:
                 return dict(result)
@@ -639,6 +680,30 @@ class DatabaseManager:
                 "UPDATE workspaces SET status = 'closed' WHERE workspace_id = ?",
                 (workspace_id,)
             )
+    
+    def update_pane_human_alias(self, pane_alias: str, human_alias: str, role_description: Optional[str] = None) -> bool:
+        """Update the human-readable alias for a pane."""
+        with sqlite3.connect(self.db_path) as conn:
+            # Check if human_alias is unique
+            existing = conn.execute(
+                "SELECT COUNT(*) FROM panes WHERE human_alias = ? AND alias != ? AND status = 'active'",
+                (human_alias, pane_alias)
+            ).fetchone()[0]
+            
+            if existing > 0:
+                return False
+            
+            if role_description:
+                result = conn.execute(
+                    "UPDATE panes SET human_alias = ?, role_description = ? WHERE alias = ? AND status = 'active'",
+                    (human_alias, role_description, pane_alias)
+                )
+            else:
+                result = conn.execute(
+                    "UPDATE panes SET human_alias = ? WHERE alias = ? AND status = 'active'",
+                    (human_alias, pane_alias)
+                )
+            return result.rowcount > 0
     
     def cleanup_empty_workspaces(self):
         """Clean up workspaces with no active windows or agents."""

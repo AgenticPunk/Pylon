@@ -111,6 +111,9 @@ class PromptBuilder:
             'infinite_mode_check'
         ]
         
+        # Add section about agent aliases
+        prompt_parts.append(self._build_agent_alias_section())
+        
         # Add identity section with IDs
         prompt_parts.append(self._build_orchestrator_identity(cli_type, workspace_name, agent_name, context['workspace_id'], context['agent_id']))
         
@@ -212,6 +215,9 @@ class PromptBuilder:
         # Add critical orchestrator section
         prompt_parts.append(components['specialist_critical_header'].format(**context))
         
+        # Add agent alias section for specialists
+        prompt_parts.append(self._build_specialist_alias_section(agent_name))
+        
         # Add CRITICAL communication warning
         prompt_parts.append(self._build_communication_warning())
         
@@ -253,6 +259,41 @@ class PromptBuilder:
         prompt_parts.insert(-1, self._build_message_queue_note())
         
         return '\n\n'.join(prompt_parts)
+    
+    def _build_agent_alias_section(self) -> str:
+        """Build the agent alias explanation section."""
+        return """## AGENT NAMING AND ALIASES
+
+### Every agent has TWO names:
+1. **Technical Alias**: workspace_0, workspace_1, workspace_2, etc.
+2. **Human Alias**: orchestrator, backend-developer, frontend-developer, etc.
+
+### Using Aliases in Commands:
+```bash
+# Both work equally well:
+pylon send-prompt backend-developer "Start implementing the API"
+pylon send-prompt workspace_1 "Start implementing the API"
+
+# List shows both aliases:
+pylon list
+# Output: workspace_1 (backend-developer) - Backend API and server-side development
+```
+
+### Common Human Aliases:
+- **orchestrator**: You, the workspace manager (always _0)
+- **backend-developer**: Backend API development
+- **frontend-developer**: Frontend UI development
+- **database-architect**: Database design
+- **devops-engineer**: Infrastructure and deployment
+- **test-engineer**: Testing and QA
+- **debugging-specialist**: Bug fixes and debugging
+- **security-specialist**: Security implementation
+
+### Benefits of Human Aliases:
+- Easier to remember who does what
+- Better collaboration between agents
+- Clearer communication in messages
+- Automatic role assignment based on tasks"""
     
     def _build_orchestrator_identity(self, cli_type: str, workspace_name: str, agent_name: str, workspace_id: str, agent_id: str) -> str:
         """Build the orchestrator identity section."""
@@ -550,14 +591,19 @@ pylon send-prompt {workspace_name}_2 "from: {workspace_name}_0 - Please implemen
         """Build the management section."""
         return f"""### 3. MANAGE AND COORDINATE
 ```bash
-# Send messages to agents
+# Send messages to agents using human-readable aliases
+pylon send-prompt backend-developer "Priority: Complete authentication API first"
+pylon send-prompt frontend-developer "The API endpoints are ready at /api/v1"
+
+# Or use technical aliases
 pylon send-prompt {workspace_name}_1 "Priority: Complete authentication API first"
 pylon send-prompt {workspace_name}_2 "The API endpoints are ready at /api/v1"
 
-# List active agents
+# List active agents (shows both technical and human aliases)
 pylon list
 
-# Close agent when done
+# Close agent when done (works with both alias types)
+pylon close backend-developer
 pylon close {workspace_name}_1
 ```"""
     
@@ -687,6 +733,11 @@ You have your own private directory at `.pylon/agents/{agent_name}_{workspace_id
 
 ### Communicate with Other Specialists
 ```bash
+# You can use either technical aliases (workspace_1) or human aliases (backend-developer)
+pylon send-prompt backend-developer "from: {agent_name} - Need help with database schema"
+pylon send-prompt frontend-developer "from: {agent_name} - The API is ready for testing"
+
+# Or use technical aliases
 pylon send-prompt {workspace_name}_2 "from: {agent_name} - Need help with database schema"
 pylon send-prompt {workspace_name}_3 "from: {agent_name} - The API is ready for testing"
 ```
@@ -717,6 +768,42 @@ pylon close {agent_name}
 - If you send a message to a busy agent, it will be queued automatically
 - Continue working while messages are queued
 - Messages will be delivered when the agent becomes available"""
+    
+    def _build_specialist_alias_section(self, agent_name: str) -> str:
+        """Build the specialist alias section."""
+        return f"""## UNDERSTANDING TEAM ALIASES
+
+### Your Identity:
+- **Your Technical Name**: {agent_name}
+- **Your Human Alias**: Will be assigned based on your role (e.g., backend-developer, frontend-developer)
+
+### Finding Your Teammates:
+Use `pylon list` to see all agents with their aliases:
+```bash
+pylon list
+# Shows:
+# workspace_0 (orchestrator) - Team coordination
+# workspace_1 (backend-developer) - Backend API development
+# workspace_2 (frontend-developer) - Frontend UI development
+```
+
+### Communicating with Teammates:
+```bash
+# Use human aliases for clarity:
+pylon send-prompt orchestrator "from: {agent_name} - TASK_COMPLETE: API ready"
+pylon send-prompt frontend-developer "from: {agent_name} - API endpoints documented at /docs"
+
+# Or use technical names:
+pylon send-prompt workspace_0 "from: {agent_name} - Status update"
+```
+
+### Your teammates might be:
+- **orchestrator**: Your manager (workspace_0)
+- **backend-developer**: Backend specialist
+- **frontend-developer**: UI specialist
+- **database-architect**: Database expert
+- **test-engineer**: Testing specialist
+- Other specialists based on project needs"""
     
     def _build_communication_warning(self) -> str:
         """Build critical warning about communication."""

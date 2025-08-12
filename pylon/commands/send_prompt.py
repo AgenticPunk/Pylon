@@ -82,11 +82,18 @@ async def send_prompt_to_session(connection, alias, prompt_text, no_enter=False,
         for session in active_sessions:
             available_aliases.append(f"Window: {session['alias']}")
             for pane in session.get('panes', []):
-                available_aliases.append(f"  Pane: {pane['alias']}")
+                # Show both technical and human aliases
+                human_alias = pane.get('human_alias', '')
+                role_desc = pane.get('role_description', '')
+                if human_alias:
+                    available_aliases.append(f"  {pane['alias']} ({human_alias}) - {role_desc}")
+                else:
+                    available_aliases.append(f"  {pane['alias']}")
         
         error_msg = f"No active session found with alias: {alias}"
         if available_aliases:
             error_msg += f"\n\nAvailable aliases:\n" + "\n".join(available_aliases)
+            error_msg += "\n\nYou can use either technical aliases (workspace_1) or human aliases (backend-developer)"
         else:
             error_msg += "\n\nNo active sessions found. Please create a session first."
         raise ValueError(error_msg)

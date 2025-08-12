@@ -61,6 +61,9 @@ async def create_session(connection, session_type, panes, layout, command, fulls
     # Initialize agent directory manager
     agent_dir_manager = AgentDirectoryManager(working_dir)
     
+    # Import role extractor
+    from pylon.utils.role_extractor import extract_role_from_prompt, suggest_role_from_command
+    
     # Create pane aliases
     pane_aliases_result = []
     for i, pane in enumerate(result['panes']):
@@ -73,6 +76,19 @@ async def create_session(connection, session_type, panes, layout, command, fulls
         agent_name = custom_pane_alias if custom_pane_alias else f"{window_alias}_{i}"
         agent_id = f"{agent_name}_{workspace_id}"
         
+        # Extract role from command or use defaults
+        pane_command = pane.get('command', command)
+        human_alias, role_description = suggest_role_from_command(pane_command)
+        
+        # Override for orchestrator
+        if i == 0:
+            human_alias = 'orchestrator'
+            role_description = 'Workspace orchestrator - manages all agents and coordinates work'
+        elif not human_alias:
+            # Try to extract from initial_prompt if available
+            human_alias = f'specialist-{i}'
+            role_description = f'Specialist agent {i}'
+        
         # Create agent private directory
         role = "orchestrator" if i == 0 else "specialist"
         agent_metadata = {
@@ -80,7 +96,9 @@ async def create_session(connection, session_type, panes, layout, command, fulls
             'workspace_id': workspace_id,
             'pane_index': i,
             'session_type': session_type,
-            'command': pane.get('command', command)
+            'command': pane_command,
+            'human_alias': human_alias,
+            'role_description': role_description
         }
         
         agent_dir_path = agent_dir_manager.create_agent_directory(
@@ -97,7 +115,9 @@ async def create_session(connection, session_type, panes, layout, command, fulls
                 i, 
                 custom_alias=custom_pane_alias,
                 agent_id=agent_id,
-                agent_directory=str(agent_dir_path)
+                agent_directory=str(agent_dir_path),
+                human_alias=human_alias,
+                role_description=role_description
             )
         except ValueError as e:
             # Rollback window creation on error
@@ -107,6 +127,8 @@ async def create_session(connection, session_type, panes, layout, command, fulls
         pane_aliases_result.append({
             **pane,
             'alias': pane_alias,
+            'human_alias': human_alias,
+            'role_description': role_description,
             'agent_id': agent_id,
             'agent_directory': str(agent_dir_path)
         })
