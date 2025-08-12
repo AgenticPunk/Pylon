@@ -11,6 +11,47 @@ from pylon.utils.session_monitor import session_monitor
 from pylon.utils.message_queue import message_queue
 from pylon.utils.communication_history import communication_history
 
+def normalize_address(alias, db):
+    """Normalize any alias format to human-alias(agent-id) format.
+    
+    Args:
+        alias: Any format of alias (human, technical, or unified)
+        db: DatabaseManager instance
+        
+    Returns:
+        Normalized address in format: human-alias(agent-id)
+    """
+    import re
+    
+    # If already in unified format, return as is
+    unified_match = re.match(r'^(.+)\((.+)\)$', alias)
+    if unified_match:
+        return alias
+    
+    # Try to find the pane info
+    pane_info = db.get_pane_by_alias(alias)
+    if pane_info:
+        human_alias = pane_info.get('human_alias', '')
+        technical_alias = pane_info.get('alias', alias)
+        
+        # Build unified format
+        if human_alias:
+            return f"{human_alias}({technical_alias})"
+        else:
+            # Fallback for agents without human alias
+            if technical_alias.endswith('_0'):
+                return f"orchestrator({technical_alias})"
+            else:
+                # Extract index for default naming
+                match = re.search(r'_(\d+)$', technical_alias)
+                if match:
+                    index = match.group(1)
+                    return f"specialist-{index}({technical_alias})"
+                return technical_alias
+    
+    # If not found in DB, return original
+    return alias
+
 async def send_prompt_to_session(connection, alias, prompt_text, no_enter=False, force=False, sender=None):
     """Send prompt text to a specific session with smart queueing.
     
@@ -125,10 +166,26 @@ async def send_prompt_to_session(connection, alias, prompt_text, no_enter=False,
     
     # Format message with sender information if provided
     if sender and (is_claude_code or is_gemini):
-        # Create email-like format for AI agents
+        # Normalize sender and recipient to unified format
+        normalized_sender = normalize_address(sender, db)
+        
+        # Get the actual recipient's normalized address
+        # First, try to find who we're actually sending to
+        recipient_normalized = alias  # Default
+        if sessions_to_send and len(sessions_to_send) > 0:
+            # Find the actual recipient from the session
+            for s in db.get_active_sessions():
+                for p in s.get('panes', []):
+                    if p.get('pane_id') == sessions_to_send[0]:
+                        recipient_normalized = normalize_address(p.get('alias', alias), db)
+                        break
+        else:
+            recipient_normalized = normalize_address(alias, db)
+        
+        # Create email-like format with normalized addresses
         formatted_message = f"""[MESSAGE]
-From: {sender}
-To: {alias}
+From: {normalized_sender}
+To: {recipient_normalized}
 ---
 {prompt_text}
 ---"""
@@ -278,20 +335,30 @@ def send_prompt(alias, prompt, no_enter, force, sender, recipients):
         sender_info = from_line[colon_index:].strip()
         
         # Parse out the actual sender name and the rest of the message
-        # Look for patterns like "workspace_0 (orchestrator) - message" or "workspace_0 - message"
+        # Look for unified format: "orchestrator(workspace_0)" or old format or plain names
+        import re
         if ' - ' in sender_info:
             parts = sender_info.split(' - ', 1)
             sender_part = parts[0]
             message_continuation = parts[1] if len(parts) > 1 else ''
             
-            # Extract just the sender name (before parentheses if any)
-            if ' (' in sender_part:
+            # Parse unified format or plain name
+            unified_match = re.match(r'^(.+)\((.+)\)$', sender_part.strip())
+            if unified_match:
+                # Unified format: use technical ID for reliability
+                actual_sender = unified_match.group(2)
+            elif ' (' in sender_part:
+                # Old format
                 actual_sender = sender_part.split(' (')[0].strip()
             else:
+                # Plain name
                 actual_sender = sender_part.strip()
         else:
             # No dash separator, just extract sender
-            if ' (' in sender_info:
+            unified_match = re.match(r'^(.+)\((.+)\)$', sender_info.strip())
+            if unified_match:
+                actual_sender = unified_match.group(2)
+            elif ' (' in sender_info:
                 actual_sender = sender_info.split(' (')[0].strip()
             else:
                 actual_sender = sender_info.strip()
