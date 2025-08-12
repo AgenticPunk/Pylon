@@ -173,20 +173,33 @@ To: {alias}
                             if is_gemini or is_claude_code:
                                 message_length = len(formatted_message)
                                 
-                                # Send text instantly without delays between characters
-                                # Send the entire message at once for instant input
-                                await session.async_send_text(formatted_message)
-                                
-                                # ALWAYS send return key after the message with minimal delay
-                                if not no_enter:
-                                    # Minimal delay to ensure text is processed
-                                    await asyncio.sleep(0.05)  # Very short delay
+                                # For Claude Code, we need to handle multi-line messages carefully
+                                if is_claude_code:
+                                    # Send the message
+                                    await session.async_send_text(formatted_message)
                                     
-                                    # Send return key
-                                    await session.async_send_text("\r")
+                                    # CRITICAL: Wait for Claude Code to process the pasted text
+                                    # Claude Code needs time to receive and display long messages
+                                    if message_length > 2000:
+                                        await asyncio.sleep(1.0)  # 1 second for very long messages
+                                    elif message_length > 500:
+                                        await asyncio.sleep(0.5)  # 0.5 second for medium messages
+                                    else:
+                                        await asyncio.sleep(0.3)  # 0.3 second for short messages
                                     
-                                    # For very long messages, send return twice to ensure execution
-                                    if message_length > 3000:
+                                    # Now send the return key to submit
+                                    if not no_enter:
+                                        await session.async_send_text("\r")
+                                        
+                                        # For extra long messages, send another return after a delay
+                                        if message_length > 3000:
+                                            await asyncio.sleep(0.5)
+                                            await session.async_send_text("\r")
+                                            
+                                elif is_gemini:
+                                    # Gemini can handle faster submission
+                                    await session.async_send_text(formatted_message)
+                                    if not no_enter:
                                         await asyncio.sleep(0.1)
                                         await session.async_send_text("\r")
                             else:
