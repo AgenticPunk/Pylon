@@ -16,8 +16,16 @@ async def add_pane_to_window(connection, window_alias, session_type, command, in
     """Add a pane to an existing window."""
     # Ensure .pylon directory exists in current working directory
     from pathlib import Path
+    from pylon.utils.config_manager import ConfigManager
+    
     pylon_dir = Path.cwd() / '.pylon'
     pylon_dir.mkdir(exist_ok=True)
+    
+    # Check for existing configurations
+    config_manager = ConfigManager()
+    existing_context = None
+    if config_manager.has_existing_config():
+        existing_context = config_manager.get_workspace_context()
     
     # Sync database before adding
     await sync_before_command(connection)

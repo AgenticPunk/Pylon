@@ -19,8 +19,16 @@ async def create_session(connection, session_type, panes, layout, command, fulls
     import os
     import time
     from pathlib import Path
+    from pylon.utils.config_manager import ConfigManager
+    
     pylon_dir = Path.cwd() / '.pylon'
     pylon_dir.mkdir(exist_ok=True)
+    
+    # Check for existing configurations
+    config_manager = ConfigManager(working_dir)
+    existing_context = None
+    if config_manager.has_existing_config():
+        existing_context = config_manager.get_workspace_context()
     
     # Sync database before creating
     await sync_before_command(connection)
@@ -118,24 +126,31 @@ async def create_session(connection, session_type, panes, layout, command, fulls
             }
         )
         
-        # Update team roster
+        # Update team roster (check if exists first)
         roster = TeamRoster(working_dir=Path(working_dir) if working_dir else None)
-        roster.set_workspace(window_alias)
+        
+        # Only set workspace if not already set (preserve existing roster)
+        if not existing_context or not existing_context.get('team_roster'):
+            roster.set_workspace(window_alias)
         
         if i == 0:
             # First pane is the orchestrator
-            roster.add_orchestrator(
-                name=pane_alias,
-                role=f"Orchestrator - Team Leader for {window_alias}"
-            )
+            # Check if orchestrator already exists in roster
+            if not existing_context or not existing_context.get('team_roster') or pane_alias not in existing_context.get('team_roster', ''):
+                roster.add_orchestrator(
+                    name=pane_alias,
+                    role=f"Orchestrator - Team Leader for {window_alias}"
+                )
         else:
             # Other panes are specialists
-            roster.add_agent(
-                name=pane_alias,
-                role=f"Specialist {i}",
-                responsibilities=[f"Assigned tasks from {window_alias}_0"],
-                team="Initial Team"
-            )
+            # Only add if not already in roster
+            if not existing_context or not existing_context.get('team_roster') or pane_alias not in existing_context.get('team_roster', ''):
+                roster.add_agent(
+                    name=pane_alias,
+                    role=f"Specialist {i}",
+                    responsibilities=[f"Assigned tasks from {window_alias}_0"],
+                    team="Initial Team"
+                )
         
         # Enable auto-continue if requested for Claude Code sessions
         if auto_continue and session_type == 'claude-code':

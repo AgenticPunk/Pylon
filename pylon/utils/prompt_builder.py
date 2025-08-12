@@ -57,7 +57,8 @@ class PromptBuilder:
     
     def build_orchestrator_prompt(self, cli_type: str, workspace_name: str, 
                                  agent_name: str, append_prompt: Optional[str] = None,
-                                 workspace_id: Optional[str] = None) -> str:
+                                 workspace_id: Optional[str] = None, 
+                                 has_existing_config: bool = False) -> str:
         """Build an orchestrator prompt for the specified CLI type.
         
         Args:
@@ -65,6 +66,8 @@ class PromptBuilder:
             workspace_name: Name of the workspace
             agent_name: Name of the agent
             append_prompt: Additional prompt to append
+            workspace_id: Optional workspace ID
+            has_existing_config: Whether existing .pylon configuration exists
             
         Returns:
             The complete orchestrator prompt
@@ -109,6 +112,13 @@ class PromptBuilder:
         
         # Add identity section with IDs
         prompt_parts.append(self._build_orchestrator_identity(cli_type, workspace_name, agent_name, context['workspace_id'], context['agent_id']))
+        
+        # Add existing configuration recovery if applicable
+        if has_existing_config:
+            from pylon.utils.config_manager import ConfigManager
+            config_manager = ConfigManager()
+            recovery_prompt = config_manager.create_recovery_prompt()
+            prompt_parts.append(recovery_prompt)
         
         # Continue with common components
         component_order.extend([
@@ -553,22 +563,37 @@ pylon close {workspace_name}_1
         """Build the immediate actions section."""
         return """## YOUR IMMEDIATE ACTIONS
 
-1. **CHECK MEMORY** - `cat .pylon/TEAM_ROSTER.md` (see who's on your team)
-2. **ASSESS the requirement** - Is it MAJOR or MINOR?
-3. **WRITE specification** to `.pylon/SPECIFICATION.md` (new section for major requirements)
-4. **CREATE tasks** in `.pylon/tasks/` for tracking
-5. **GENERATE COMPLETE PROMPTS** - Always include BOTH:
+**FIRST PRIORITY - CHECK FOR EXISTING CONFIGURATION:**
+```bash
+# Check if .pylon directory exists and has configurations
+ls -la .pylon/
+cat .pylon/SPECIFICATION.md 2>/dev/null || echo "No existing specification"
+cat .pylon/TEAM_ROSTER.md 2>/dev/null || echo "No existing roster"
+cat .pylon/PYLON.md 2>/dev/null || echo "No existing project status"
+cat CLAUDE.md 2>/dev/null || echo "No shared memory"
+```
+
+**IF EXISTING CONFIGURATION FOUND:**
+1. **READ AND UNDERSTAND** all existing files thoroughly
+2. **CONTINUE** from where the project left off
+3. **MAINTAIN** consistency with existing decisions
+4. **USE** existing team structure and agent roles
+
+**IF NO EXISTING CONFIGURATION:**
+1. **ASSESS the requirement** - Is it MAJOR or MINOR?
+2. **WRITE specification** to `.pylon/SPECIFICATION.md`
+3. **CREATE tasks** in `.pylon/tasks/` for tracking
+4. **GENERATE COMPLETE PROMPTS** - Always include BOTH:
    - Full Pylon communication rules (how to use pylon send-prompt)
    - Specific task instructions (what to build)
-6. **CREATE your team** with `pylon add` commands using COMPLETE prompts
-7. **INITIATE COMMUNICATION** - After creating an agent, YOU send them their first task using `pylon send-prompt`
-8. **MONITOR progress** - Agents will report via pylon send-prompt
-9. **COORDINATE** via `pylon send-prompt` with your agents (don't tell user to do it)
-10. **UPDATE** roster and task board as work progresses
-11. **VERIFY** agents are using pylon send-prompt (not talking to themselves)
+5. **CREATE your team** with `pylon add` commands using COMPLETE prompts
+6. **INITIATE COMMUNICATION** - After creating an agent, YOU send them their first task
+7. **MONITOR progress** - Agents will report via pylon send-prompt
+8. **COORDINATE** via `pylon send-prompt` with your agents
+9. **UPDATE** roster and task board as work progresses
 
-**CRITICAL**: After spawning an agent, YOU immediately send them a message to start work.
-Don't tell the user to send messages - YOU are the orchestrator, YOU manage the team."""
+**CRITICAL**: Always check for existing configs FIRST. Reuse what exists.
+After spawning an agent, YOU immediately send them a message to start work."""
     
     def _build_orchestrator_final_reminder(self, cli_type: str) -> str:
         """Build the orchestrator final reminder."""

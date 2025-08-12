@@ -291,6 +291,11 @@ Begin your work now.
             import uuid
             workspace_id = str(uuid.uuid4())[:8]
         
+        # Check for existing configurations
+        from pylon.utils.config_manager import ConfigManager
+        config_manager = ConfigManager()
+        has_existing_config = config_manager.has_existing_config()
+        
         # Determine if this agent is the orchestrator
         is_orchestrator = cls.is_orchestrator(agent_name, workspace_name)
         
@@ -298,7 +303,7 @@ Begin your work now.
         builder = cls._get_prompt_builder()
         
         if is_orchestrator:
-            prompt = builder.build_orchestrator_prompt('claude-code', workspace_name, agent_name, append_system_prompt, workspace_id)
+            prompt = builder.build_orchestrator_prompt('claude-code', workspace_name, agent_name, append_system_prompt, workspace_id, has_existing_config)
         else:
             prompt = builder.build_specialist_prompt('claude-code', workspace_name, agent_name, workspace_id)
             if append_system_prompt:
@@ -387,10 +392,15 @@ Begin your work now.
                 # Determine if this is an orchestrator based on agent name pattern
                 is_orchestrator = cls.is_orchestrator(agent_name, workspace_name)
                 
+                # Check for existing configurations
+                from pylon.utils.config_manager import ConfigManager
+                config_manager = ConfigManager()
+                has_existing_config = config_manager.has_existing_config()
+                
                 if is_orchestrator:
                     # Build orchestrator prompt
                     system_prompt = builder.build_orchestrator_prompt(
-                        session_type, workspace_name, agent_name, append_system_prompt, workspace_id
+                        session_type, workspace_name, agent_name, append_system_prompt, workspace_id, has_existing_config
                     )
                 else:
                     # Build specialist prompt
