@@ -168,6 +168,9 @@ $RECYCLE.BIN/
 .pylon_watch
 .claude/settings.local.json
 
+# Claude Code settings
+.claude/
+
 # Pylon runtime files (created in project directories)
 .pylon/
 !tests/.pylon/  # Allow test artifacts for CI

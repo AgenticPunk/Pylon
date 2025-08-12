@@ -35,7 +35,7 @@ pip install -e .
 
 ## Usage
 
-### 🚀 Quick Shortcut: Just use `pylon`!
+### Quick Shortcut: Just use `pylon`!
 
 **You can now use `pylon` directly instead of `pylon create`:**
 
