@@ -1,5 +1,7 @@
 # Pylon
 
+English | [中文](README_CN.md)
+
 A powerful multi-agent orchestration system for iTerm2. Manage teams of AI agents (Claude Code, Gemini, Codex) working together on complex projects with automatic coordination, task delegation, and spec-driven development.
 
 ## Installation
