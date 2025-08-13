@@ -12,35 +12,55 @@ from pylon.utils.message_queue import message_queue
 from pylon.utils.communication_history import communication_history
 
 def normalize_address(alias, db):
-    """Normalize any alias format to human-alias(agent-id) format.
+    """Normalize any alias format to the new standard: alias@workspace format.
     
     Args:
-        alias: Any format of alias (human, technical, or unified)
+        alias: Any format of alias (alias@workspace, human, technical, or unified)
         db: DatabaseManager instance
         
     Returns:
-        Normalized address in format: human-alias(agent-id)
+        Normalized address in format: alias@workspace
     """
     import re
     
-    # If already in unified format, return as is
+    # If already in new format alias@workspace, validate and return
+    if '@' in alias:
+        agent_alias, workspace = alias.split('@', 1)
+        # Validate that this address exists
+        pane_info = db.get_pane_by_alias(alias)
+        if pane_info:
+            return alias
+        else:
+            # Try to find the correct format
+            return f"{agent_alias}@{workspace}"
+    
+    # Legacy: If already in unified format human-alias(technical), extract parts
     unified_match = re.match(r'^(.+)\((.+)\)$', alias)
     if unified_match:
-        return alias
+        human_part = unified_match.group(1)
+        technical_part = unified_match.group(2)
+        # Extract workspace from technical alias
+        workspace_match = re.match(r'^(.+?)_\d+$', technical_part)
+        if workspace_match:
+            workspace = workspace_match.group(1)
+            return f"{human_part}@{workspace}"
     
-    # Try to find the pane info
+    # Try to find the pane info for legacy aliases
     pane_info = db.get_pane_by_alias(alias)
     if pane_info:
         human_alias = pane_info.get('human_alias', '')
         technical_alias = pane_info.get('alias', alias)
         
-        # Build unified format
-        if human_alias:
-            return f"{human_alias}({technical_alias})"
-        else:
-            # Fallback for agents without human alias - use meaningful defaults
-            if technical_alias.endswith('_0'):
-                return f"orchestrator({technical_alias})"
+        # Extract workspace from technical alias
+        workspace_match = re.match(r'^(.+?)_\d+$', technical_alias)
+        if workspace_match:
+            workspace = workspace_match.group(1)
+            
+            # Build new format
+            if human_alias:
+                return f"{human_alias}@{workspace}"
+            elif technical_alias.endswith('_0'):
+                return f"orchestrator@{workspace}"
             else:
                 # Extract index for meaningful default naming
                 match = re.search(r'_(\d+)$', technical_alias)
@@ -51,10 +71,10 @@ def normalize_address(alias, db):
                                    'test-engineer', 'devops-engineer', 'api-developer',
                                    'ui-designer', 'integration-dev']
                     role_index = (index - 1) % len(default_roles) if index > 0 else 0
-                    return f"{default_roles[role_index]}({technical_alias})"
-                return f"dev-agent({technical_alias})"
+                    return f"{default_roles[role_index]}@{workspace}"
+                return f"specialist@{workspace}"
     
-    # If not found in DB, return original
+    # If not found in DB, return original (but this shouldn't happen)
     return alias
 
 async def send_prompt_to_session(connection, alias, prompt_text, no_enter=False, force=False, sender=None):

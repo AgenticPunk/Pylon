@@ -817,23 +817,23 @@ pylon send-prompt backend-dev "from: orchestrator - Please implement the REST AP
         """Build the management section."""
         return f"""### 3. MANAGE AND COORDINATE
 ```bash
-# Send messages to agents using human-readable aliases
-pylon send-prompt backend-developer "From: orchestrator - Priority: Complete authentication API first"
-pylon send-prompt frontend-developer "From: orchestrator - The API endpoints are ready at /api/v1"
+# Use the NEW ADDRESS FORMAT: alias@workspace
+pylon send-prompt "backend-dev@{workspace_name}" "From: orchestrator@{workspace_name} - Priority: Complete authentication API first"
+pylon send-prompt "frontend-dev@{workspace_name}" "From: orchestrator@{workspace_name} - The API endpoints are ready at /api/v1"
 
 # MULTI-TARGET MESSAGES for group coordination
-pylon send-prompt dummy --to "backend-developer,database-architect" "From: orchestrator - START: Begin parallel work on auth system"
-pylon send-prompt dummy --to "frontend-developer,ui-designer" "From: orchestrator - WAIT: Backend API in progress, prepare designs"
+pylon send-prompt dummy --to "backend-dev@{workspace_name},db-architect@{workspace_name}" "From: orchestrator@{workspace_name} - START: Begin parallel work"
+pylon send-prompt dummy --to "frontend-dev@{workspace_name},ui-designer@{workspace_name}" "From: orchestrator@{workspace_name} - WAIT: Backend in progress"
 
-# List active agents (shows both technical and human aliases)
+# List active agents (shows addresses in new format)
 pylon list
 
 # Dependency-based triggering
-# When backend sends: "From: backend-developer - TASK_COMPLETE: API ready"
-pylon send-prompt frontend-developer "From: orchestrator - TRIGGER: API ready, start UI implementation"
+# When backend sends: "From: backend-dev@{workspace_name} - TASK_COMPLETE: API ready"
+pylon send-prompt "frontend-dev@{workspace_name}" "From: orchestrator@{workspace_name} - TRIGGER: API ready, start UI"
 
-# Close agent when done (works with both alias types)
-pylon close backend-developer
+# Close agent when done (use alias@workspace format)
+pylon close "backend-dev@{workspace_name}"
 ```"""
     
     def _build_immediate_actions(self) -> str:

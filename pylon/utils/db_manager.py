@@ -557,16 +557,49 @@ class DatabaseManager:
         return pane_alias
     
     def get_pane_by_alias(self, alias: str) -> Optional[Dict]:
-        """Get pane information by technical or human alias."""
+        """Get pane information by technical or human alias, with support for alias@workspace format."""
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
-            # First try technical alias
+            
+            # Check if it's in the new format: alias@workspace
+            if '@' in alias:
+                agent_alias, workspace_name = alias.split('@', 1)
+                
+                # First find the workspace's window
+                window_result = conn.execute(
+                    "SELECT * FROM windows WHERE (alias = ? OR workspace_name = ?) AND status = 'active'",
+                    (workspace_name, workspace_name)
+                ).fetchone()
+                
+                if not window_result:
+                    return None
+                
+                window_id = window_result['window_id']
+                
+                # Now find the pane within this workspace by human alias
+                result = conn.execute(
+                    "SELECT * FROM panes WHERE human_alias = ? AND window_id = ? AND status = 'active'",
+                    (agent_alias, window_id)
+                ).fetchone()
+                
+                # If not found by human alias, try finding orchestrator
+                if not result and agent_alias == 'orchestrator':
+                    result = conn.execute(
+                        "SELECT * FROM panes WHERE alias LIKE ? AND window_id = ? AND status = 'active'",
+                        (f"{workspace_name}_0", window_id)
+                    ).fetchone()
+                
+                if result:
+                    return dict(result)
+                return None
+            
+            # Legacy format: try technical alias first
             result = conn.execute(
                 "SELECT * FROM panes WHERE alias = ? AND status = 'active'",
                 (alias,)
             ).fetchone()
             
-            # If not found, try human alias
+            # If not found, try human alias (but this could match across workspaces - deprecated)
             if not result:
                 result = conn.execute(
                     "SELECT * FROM panes WHERE human_alias = ? AND status = 'active'",
