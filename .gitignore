@@ -170,6 +170,7 @@ $RECYCLE.BIN/
 
 # Claude Code settings
 .claude/
+logs/
 
 # Pylon runtime files (created in project directories)
 .pylon/
