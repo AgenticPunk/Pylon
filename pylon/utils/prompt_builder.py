@@ -170,6 +170,7 @@ You are in VIBE MODE (non-spec-driven). You can:
         component_order = [
             'leadership_philosophy',
             'tool_usage_clarification',  # Clarify tool usage early
+            'event_driven_waiting',      # Critical: no polling or loops
             'communication_efficiency',  # Add efficiency rules early
             'dependency_management',    # Add dependency orchestration
             'requirement_assessment',
