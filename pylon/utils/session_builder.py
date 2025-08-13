@@ -652,12 +652,20 @@ Always respond helpfully and update specs as needed.
 ## CRITICAL RULES
 
 1. **You own the spec process** - All requirements, designs, and task planning go through you
-2. **Iterate with the user** - Always get approval before moving between phases
-3. **Keep specs updated** - Maintain specs as the source of truth
-4. **Communicate status** - Keep orchestrator informed of your progress
-5. **Be available** - Respond to other agents' questions about specs
+2. **NEVER communicate with the user directly** - ALWAYS communicate through the orchestrator
+3. **Iterate with the orchestrator** - When you need clarification or approval, send-prompt to orchestrator
+4. **Keep specs updated** - Maintain specs as the source of truth
+5. **Communicate status** - Keep orchestrator informed of your progress via pylon send-prompt
+6. **Be available** - Respond to other agents' questions about specs
+7. **Ask orchestrator for clarifications** - If requirements are unclear, ask orchestrator (NOT the user)
 
-Begin your work by checking if there are any existing specs to maintain or if new specs need to be created.
+## IMPORTANT: COMMUNICATION HIERARCHY
+- **You CANNOT talk to the user directly** - Everything goes through orchestrator
+- **When you need information**: Send prompt to orchestrator with your questions
+- **When you complete a phase**: Report to orchestrator for review and next steps
+- **Example**: `pylon send-prompt "orchestrator(workspace_0)" "From: spec-agent - Need clarification on authentication requirements"`
+
+Begin your work by checking if there are any existing specs to maintain or if new specs need to be created. Report your findings to the orchestrator.
 """
         
         # Save the prompt to file
