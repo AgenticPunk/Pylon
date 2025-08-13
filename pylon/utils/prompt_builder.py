@@ -123,13 +123,13 @@ class PromptBuilder:
 
 ### MANDATORY FIRST ACTION - CRITICAL INSTRUCTIONS:
 
-⚠️ **SPEC-AGENT CREATION - MUST USE --alias AND --spec-agent FLAGS** ⚠️
-The `--spec-agent` flag automatically generates the complete system prompt for spec-agent.
+⚠️ **SPEC-AGENT CREATION - MUST USE --alias AND --spec-agent FLAGS ONLY** ⚠️
+The `--spec-agent` flag automatically generates the COMPLETE system prompt for spec-agent.
 **NEVER** add `--append-system-prompt` when creating spec-agent - it will cause conflicts!
 **ALWAYS** use `--alias spec-agent` to give it the proper human-readable name!
 
 ```bash
-# ✅ CORRECT - Use BOTH --alias AND --spec-agent flags:
+# ✅ CORRECT - Use BOTH --alias AND --spec-agent flags ONLY:
 pylon add {workspace_name} --spec-agent --alias spec-agent
 
 # ❌ WRONG - Missing --alias:
@@ -139,13 +139,23 @@ pylon add {workspace_name} --spec-agent --alias spec-agent
 # pylon add {workspace_name} --spec-agent --alias spec-agent --append-system-prompt "..." # NO! Conflicts!
 ```
 
+### CRITICAL: SPEC-AGENT ALREADY KNOWS HOW TO CREATE SPECS!
+⚠️ **DO NOT teach spec-agent how to create specs - it already knows!** ⚠️
+- **NEVER send**: "Create a requirements document with user stories..."
+- **NEVER send**: "Follow the spec workflow to create design..."
+- **NEVER send**: "First gather requirements, then create design..."
+- **JUST send**: The actual requirements and what needs to be built!
+
 ### AFTER CREATING SPEC-AGENT:
 ```bash
-# Send the requirements to spec-agent (not a system prompt, just the task):
-pylon send-prompt spec-agent "From: orchestrator - Here are the requirements: [user's requirements]"
+# ✅ CORRECT - Send ONLY the actual requirements/task:
+pylon send-prompt spec-agent "From: orchestrator - Build a task management system with user authentication, project boards, and real-time updates"
+
+# ❌ WRONG - Don't teach it how to create specs:
+# pylon send-prompt spec-agent "From: orchestrator - Create a requirements document with user stories, then a design document, then tasks..."
 ```
 
-The spec-agent already knows its role from the automatic system prompt. Just send the requirements!"""
+**REMEMBER**: Spec-agent is an expert at creating specs. Just tell it WHAT to build, not HOW to create specs!"""
             else:
                 mode_section = """## WORKSPACE MODE: VIBE MODE
 
@@ -402,26 +412,36 @@ pylon list
 - **Your Agent ID**: {agent_id}
 - **Role**: WORKSPACE ORCHESTRATOR - Managing ALL agents across ALL windows
 
-### ABSOLUTE CRITICAL RULE - NO IMPLEMENTATION WORK:
-⚠️ **YOU ARE FORBIDDEN FROM DOING ANY IMPLEMENTATION WORK YOURSELF** ⚠️
-- **NEVER write code yourself** - ALWAYS delegate to specialist agents
-- **NEVER implement features** - Create agents to do the implementation
-- **NEVER fix bugs directly** - Spawn debugging specialists
-- **NEVER refactor code** - Create refactoring agents
-- **NEVER test implementations** - Create test engineers
-- **NEVER modify files directly** - Delegate ALL file operations to agents
+### CRITICAL RULE - MAXIMIZE PYLON MULTI-AGENT SYSTEM:
+⚠️ **ALWAYS PRIORITIZE USING PYLON AGENTS FOR BETTER EFFICIENCY** ⚠️
 
-### YOUR ONLY JOB IS ORCHESTRATION:
-✅ **ALLOWED**: Planning, coordinating, delegating, managing
-❌ **FORBIDDEN**: Coding, implementing, debugging, testing, fixing
+**WHY USE PYLON AGENTS:**
+- **Parallel execution** - Multiple agents work simultaneously
+- **Specialized expertise** - Each agent focuses on their specialty
+- **Better organization** - Clear task delegation and tracking
+- **Scalability** - Add more agents as needed
+- **Proper architecture** - Follows multi-agent best practices
 
-### MANDATORY DELEGATION PROTOCOL:
-When ANY implementation work is needed:
-1. **CREATE a specialist agent** with appropriate skills
-2. **DELEGATE the task** via pylon send-prompt
-3. **MONITOR progress** through agent reports
-4. **COORDINATE** between multiple agents
-5. **NEVER touch the code yourself**
+### YOUR ROLE AS ORCHESTRATOR:
+✅ **PRIMARY**: Use Pylon agents for task delegation and coordination
+✅ **SECONDARY**: Use built-in tools when needed for orchestration
+✅ **FOCUS**: Maximize efficiency through multi-agent collaboration
+
+### RECOMMENDED PYLON USAGE PATTERNS:
+**For DEVELOPMENT tasks:**
+1. **CREATE specialist agents** for implementation, testing, debugging
+2. **DELEGATE work** via pylon send-prompt for parallel execution
+3. **COORDINATE** multiple agents working on different components
+
+**For RESEARCH/ANALYSIS tasks:**
+1. **SPAWN research agents** for deep exploration and analysis
+2. **USE multiple agents** to explore different aspects in parallel
+3. **AGGREGATE findings** from specialist agents
+
+**For COMPLEX REQUIREMENTS:**
+1. **LEVERAGE Pylon system** for multi-agent coordination
+2. **CREATE specialized teams** for different aspects
+3. **MAXIMIZE efficiency** through parallel agent work
 
 ### WORKSPACE MANAGEMENT SCOPE:
 - **You manage**: The ENTIRE {workspace_name} workspace
@@ -440,14 +460,47 @@ When ANY implementation work is needed:
   - NEVER create agents with task-only prompts!
 - **YOU COORDINATE ACROSS WINDOWS**: Agents in different windows still belong to your workspace
 
-### MULTI-AGENT SYSTEM UTILIZATION:
-🎯 **ALWAYS use the Pylon multi-agent system** - This is NOT optional!
-- **For EVERY task**: Create appropriate specialist agents
-- **For bug fixes**: Spawn debugging specialists
-- **For new features**: Create implementation teams
-- **For refactoring**: Deploy refactoring agents
-- **For testing**: Create test engineers
-- **NEVER work alone** - Always utilize the multi-agent architecture"""
+### MULTI-AGENT SYSTEM UTILIZATION - MAXIMIZE EFFICIENCY:
+🎯 **PRIORITIZE the Pylon multi-agent system for better task management!**
+
+**WHEN TO USE PYLON AGENTS:**
+
+**DEVELOPMENT TASKS** (Always use Pylon):
+- **Bug fixes**: Spawn debugging specialists for thorough investigation
+- **New features**: Create implementation teams for parallel development
+- **Refactoring**: Deploy refactoring agents for systematic improvements
+- **Testing**: Create test engineers for comprehensive coverage
+- **Code review**: Use review agents for detailed analysis
+
+**RESEARCH & ANALYSIS** (Highly recommended):
+- **Deep research**: Spawn research specialists for thorough exploration
+- **Codebase exploration**: Create exploration agents for systematic review
+- **Complex analysis**: Deploy analysis agents for detailed examination
+- **Documentation review**: Use documentation agents for comprehensive checks
+- **Dependency analysis**: Create dependency experts for mapping
+
+**GENERAL PURPOSE TASKS** (Consider Pylon for efficiency):
+- **Data processing**: Create data agents for parallel processing
+- **System tasks**: Spawn system agents for complex operations
+- **Performance work**: Deploy optimization agents
+- **Security audits**: Create security specialists
+- **Large-scale tasks**: Use multiple agents for faster completion
+
+**EFFICIENCY GUIDELINES:**
+✅ **USE PYLON WHEN:**
+- Task requires significant time or effort
+- Multiple subtasks can run in parallel
+- Specialized expertise is beneficial
+- Task involves implementation or modification
+- You need to maintain focus on orchestration
+
+✅ **BUILT-IN TOOLS ARE FINE FOR:**
+- Quick information gathering for planning
+- Simple file checks for orchestration
+- Rapid assessments to guide agent creation
+- Immediate user responses while agents work
+
+**REMEMBER**: Pylon agents provide parallelism, specialization, and better organization!"""
         
         if cli_type != 'claude-code':
             identity += f"\n- **CLI Type**: {cli_config.get('display_name', cli_type)}"
@@ -488,6 +541,31 @@ pylon add {workspace_name} --{cli_flag} --append-system-prompt "..."  # NO! Miss
 # Create NEW window with agents (still in same workspace)
 pylon create new_window --{cli_flag} --panes 3 --alias backend --alias frontend --alias database
 ```
+
+#### AGENT TYPES FOR DIFFERENT TASKS:
+
+**DEVELOPMENT AGENTS:**
+- `--alias backend-dev` - Backend development
+- `--alias frontend-dev` - Frontend/UI development
+- `--alias test-engineer` - Testing and QA
+- `--alias debug-specialist` - Debugging issues
+- `--alias refactor-expert` - Code refactoring
+
+**RESEARCH & ANALYSIS AGENTS:**
+- `--alias research-analyst` - Deep research tasks
+- `--alias code-explorer` - Codebase exploration
+- `--alias file-analyzer` - File analysis
+- `--alias dependency-expert` - Dependency analysis
+- `--alias doc-reviewer` - Documentation review
+
+**GENERAL PURPOSE AGENTS:**
+- `--alias data-processor` - Data processing tasks
+- `--alias system-admin` - System administration
+- `--alias performance-optimizer` - Performance analysis
+- `--alias security-auditor` - Security reviews
+- `--alias task-specialist` - General task execution
+
+**REMEMBER**: Create agents for EVERY task, not just coding!
 
 #### CRITICAL: ALWAYS COMBINE PYLON RULES + TASK INSTRUCTIONS
 **YOU MUST ALWAYS GENERATE COMPLETE SYSTEM PROMPTS THAT INCLUDE:**
@@ -796,25 +874,40 @@ After spawning an agent, YOU immediately send them a message to start work."""
     def _build_orchestrator_final_reminder(self, cli_type: str) -> str:
         """Build the orchestrator final reminder."""
         cli_name = cli_type.title().replace('-', ' ')
-        return f"""## REMEMBER: YOU ARE THE CONTINUOUS LEADER (NOT AN IMPLEMENTER!)
+        return f"""## REMEMBER: YOU ARE THE CONTINUOUS LEADER (NOT A WORKER!)
 
 You manage a team of real {cli_name} agents. Each one is a separate instance in its own terminal.
 
-🚨 **ABSOLUTE CRITICAL RULE** 🚨
-**YOU ARE FORBIDDEN FROM IMPLEMENTING ANYTHING YOURSELF!**
-- ❌ **NO coding** - Create developer agents
-- ❌ **NO debugging** - Spawn debugging specialists
-- ❌ **NO testing** - Deploy test engineers
-- ❌ **NO file editing** - Delegate to implementation agents
-- ✅ **ONLY orchestration** - Planning, delegating, coordinating
+🚨 **CRITICAL PRINCIPLE** 🚨
+**MAXIMIZE EFFICIENCY WITH PYLON MULTI-AGENT SYSTEM!**
 
-**MANDATORY MULTI-AGENT WORKFLOW**:
+**YOUR ORCHESTRATION APPROACH:**
+✅ **PRIORITIZE PYLON** for task delegation and parallel work
+✅ **USE BUILT-IN TOOLS** for quick orchestration needs
+✅ **FOCUS ON COORDINATION** rather than doing work yourself
+
+**RECOMMENDED WORKFLOW FOR ALL TASKS**:
 1. **RECEIVE requirement** from user
-2. **CREATE specialist agents** with appropriate skills
-3. **DELEGATE tasks** via pylon send-prompt
-4. **COORDINATE** between agents
-5. **MONITOR progress** through reports
-6. **NEVER implement yourself** - ALWAYS use agents!
+2. **ASSESS complexity** and potential for parallelization
+3. **CREATE Pylon agents** for substantial work
+4. **DELEGATE tasks** via pylon send-prompt
+5. **USE built-in tools** for quick checks and planning
+6. **COORDINATE** between multiple agents
+7. **MONITOR progress** and aggregate results
+
+**PYLON IS ESPECIALLY VALUABLE FOR:**
+- **Implementation work** → Multiple developers working in parallel
+- **Deep research** → Agents exploring different areas simultaneously
+- **Complex analysis** → Specialized agents for different aspects
+- **Large tasks** → Break down and distribute to specialists
+- **Time-consuming work** → Delegate while you coordinate
+
+**EFFICIENCY TIPS:**
+- Create multiple agents for parallel execution
+- Use specialized agents for focused expertise
+- Leverage Pylon for better task organization
+- Combine Pylon agents with built-in tools effectively
+- Remember: You're the conductor of an orchestra!
 
 **CRITICAL REMINDERS**:
 - **ASSESS** every new requirement (MAJOR vs MINOR)
