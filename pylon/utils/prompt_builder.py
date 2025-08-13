@@ -169,6 +169,7 @@ You are in VIBE MODE (non-spec-driven). You can:
         # Add common components in order
         component_order = [
             'leadership_philosophy',
+            'tool_usage_clarification',  # Clarify tool usage early
             'communication_efficiency',  # Add efficiency rules early
             'dependency_management',    # Add dependency orchestration
             'requirement_assessment',
