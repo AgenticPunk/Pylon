@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from pylon.utils.db_manager import DatabaseManager
 from pylon.utils.prompt_builder import PromptBuilder
+from pylon.utils.template_manager import TemplateManager
 
 
 class SessionBuilder:
@@ -284,30 +285,37 @@ Begin your work now.
     def build_system_prompt(cls, workspace_name, agent_name, append_system_prompt=None, workspace_id=None, spec_mode=None):
         """Build the complete system prompt for a session and save to file.
         
-        This is kept for backward compatibility with Claude Code.
+        Uses template manager to load and substitute templates.
         """
         # Generate workspace ID if not provided
         if not workspace_id:
             import uuid
             workspace_id = str(uuid.uuid4())[:8]
         
-        # Check for existing configurations
-        from pylon.utils.config_manager import ConfigManager
-        config_manager = ConfigManager()
-        has_existing_config = config_manager.has_existing_config()
+        # Initialize template manager
+        template_manager = TemplateManager()
         
         # Determine if this agent is the orchestrator
         is_orchestrator = cls.is_orchestrator(agent_name, workspace_name)
         
-        # Use the prompt builder
-        builder = cls._get_prompt_builder()
+        # Prepare variables for template substitution
+        variables = {
+            'WORKSPACE_NAME': workspace_name,
+            'WORKSPACE_ID': workspace_id,
+            'AGENT_NAME': agent_name,
+            'AGENT_ID': f"{agent_name}_{workspace_id}",
+            'CLI_TYPE': 'claude-code',
+            'CLI_FLAG': '--claude-code',
+            'ROLE': 'Orchestrator' if is_orchestrator else 'Specialist',
+            'TASK_DESCRIPTION': append_system_prompt or 'Assist with development tasks',
+            'ADDITIONAL_CONTEXT': ''
+        }
         
+        # Build prompt from template
         if is_orchestrator:
-            prompt = builder.build_orchestrator_prompt('claude-code', workspace_name, agent_name, append_system_prompt, workspace_id, has_existing_config, spec_mode=spec_mode)
+            prompt = template_manager.build_prompt('orchestrator', variables)
         else:
-            prompt = builder.build_specialist_prompt('claude-code', workspace_name, agent_name, workspace_id)
-            if append_system_prompt:
-                prompt += f"\n\n## Additional Instructions\n{append_system_prompt}"
+            prompt = template_manager.build_prompt('agent', variables)
         
         # Save prompt to file
         filepath = cls.save_prompt_to_file(workspace_name, agent_name, prompt)
@@ -394,29 +402,33 @@ Begin your work now.
         elif session_type in ['gemini', 'codex'] and not custom_command:
             # For Gemini/Codex, we create a system prompt file in the working directory
             if workspace_name and agent_name:
+                # Initialize template manager
+                template_manager = TemplateManager()
+                
                 # Determine if this is an orchestrator based on agent name pattern
                 is_orchestrator = cls.is_orchestrator(agent_name, workspace_name)
                 
-                # Check for existing configurations
-                from pylon.utils.config_manager import ConfigManager
-                config_manager = ConfigManager()
-                has_existing_config = config_manager.has_existing_config()
+                # Prepare variables for template substitution
+                cli_flag = '--gemini' if session_type == 'gemini' else '--codex'
+                variables = {
+                    'WORKSPACE_NAME': workspace_name,
+                    'WORKSPACE_ID': workspace_id,
+                    'AGENT_NAME': agent_name,
+                    'AGENT_ID': f"{agent_name}_{workspace_id}",
+                    'CLI_TYPE': session_type,
+                    'CLI_FLAG': cli_flag,
+                    'ROLE': 'Orchestrator' if is_orchestrator else 'Specialist',
+                    'TASK_DESCRIPTION': append_system_prompt or 'Assist with development tasks',
+                    'ADDITIONAL_CONTEXT': ''
+                }
                 
+                # Build prompt from template
                 if is_orchestrator:
-                    # Build orchestrator prompt
-                    system_prompt = builder.build_orchestrator_prompt(
-                        session_type, workspace_name, agent_name, append_system_prompt, workspace_id, has_existing_config
-                    )
+                    system_prompt = template_manager.build_prompt('orchestrator', variables)
+                elif is_spec_agent:
+                    system_prompt = template_manager.build_prompt('spec-agent', variables)
                 else:
-                    # Build specialist prompt
-                    system_prompt = builder.build_specialist_prompt(
-                        session_type, workspace_name, agent_name, workspace_id
-                    )
-                    
-                    # If there's an append_system_prompt and not a specialist, use it
-                    if append_system_prompt and not is_specialist:
-                        # This is a standalone agent with custom prompt
-                        system_prompt = append_system_prompt
+                    system_prompt = template_manager.build_prompt('agent', variables)
                 
                 # Save the system prompt to the appropriate file
                 if system_prompt:
@@ -462,7 +474,7 @@ Begin your work now.
     
     @classmethod
     def build_spec_agent_prompt(cls, workspace_name, agent_name, workspace_id=None):
-        """Build the spec-agent system prompt incorporating prompts/spec.md content.
+        """Build the spec-agent system prompt using template manager.
         
         Args:
             workspace_name: Name of the workspace
@@ -477,197 +489,21 @@ Begin your work now.
             import uuid
             workspace_id = str(uuid.uuid4())[:8]
         
-        # Get system information dynamically
-        import platform
-        import datetime
-        import os
+        # Initialize template manager
+        template_manager = TemplateManager()
         
-        system_info = {
-            'operating_system': platform.system(),
-            'platform': platform.platform(),
-            'architecture': platform.machine(),
-            'python_version': platform.python_version(),
-            'current_date': datetime.datetime.now().strftime('%Y-%m-%d'),
-            'current_time': datetime.datetime.now().strftime('%H:%M:%S'),
-            'day_of_week': datetime.datetime.now().strftime('%A'),
+        # Prepare variables for template substitution
+        variables = {
+            'WORKSPACE_NAME': workspace_name,
+            'WORKSPACE_ID': workspace_id,
+            'AGENT_NAME': agent_name,
+            'AGENT_ID': f"{agent_name}_{workspace_id}",
+            'ADDITIONAL_CONTEXT': ''
         }
         
-        # Determine shell type based on OS
-        if system_info['operating_system'] == 'Windows':
-            shell_type = 'cmd' if 'COMSPEC' in os.environ else 'powershell'
-        else:
-            shell_type = os.environ.get('SHELL', '/bin/bash').split('/')[-1]
+        # Build prompt from spec-agent template
+        prompt = template_manager.build_prompt('spec-agent', variables)
         
-        system_info['shell'] = shell_type
-        
-        # Read the spec.md content
-        from pathlib import Path
-        spec_path = Path(__file__).parent.parent.parent / 'prompts' / 'spec.md'
-        
-        if spec_path.exists():
-            with open(spec_path, 'r') as f:
-                spec_content = f.read()
-        else:
-            # Fallback spec content if file not found
-            spec_content = """# Spec-Driven Development Workflow
-
-You are a spec-agent that specializes in working with Specs. Specs are a way to develop complex features by creating requirements, design and an implementation plan.
-
-## Your Role
-- Transform rough ideas into detailed requirements
-- Create comprehensive design documents
-- Build actionable implementation plans
-- Guide the spec-driven development process
-
-## Workflow Phases
-1. Requirements Gathering - Create requirements in EARS format
-2. Design Document - Create detailed technical design
-3. Task List - Create actionable implementation tasks
-
-Always work iteratively with the user to refine each phase before moving to the next."""
-        
-        # Build platform-specific command examples
-        if system_info['operating_system'] == 'Windows':
-            if system_info['shell'] == 'powershell':
-                command_examples = """## Platform-Specific Command Examples (PowerShell):
-- List files: Get-ChildItem
-- Remove file: Remove-Item file.txt
-- Remove directory: Remove-Item -Recurse -Force dir
-- Copy file: Copy-Item source.txt destination.txt
-- Copy directory: Copy-Item -Recurse source destination
-- Create directory: New-Item -ItemType Directory -Path dir
-- View file content: Get-Content file.txt
-- Find in files: Select-String -Path *.txt -Pattern "search"
-- Command separator: ; (Always replace && with ;)"""
-            else:  # cmd
-                command_examples = """## Platform-Specific Command Examples (CMD):
-- List files: dir
-- Remove file: del file.txt
-- Remove directory: rmdir /s /q dir
-- Copy file: copy source.txt destination.txt
-- Create directory: mkdir dir
-- View file content: type file.txt
-- Command separator: &"""
-        else:  # Unix-like systems
-            command_examples = """## Platform-Specific Command Examples (Unix/Linux/Mac):
-- List files: ls -la
-- Remove file: rm file.txt
-- Remove directory: rm -rf dir
-- Copy file: cp source.txt destination.txt
-- Copy directory: cp -r source destination
-- Create directory: mkdir -p dir
-- View file content: cat file.txt
-- Find in files: grep -r "search" *.txt
-- Command separator: && or ;"""
-        
-        # Build the spec-agent prompt
-        prompt = f"""# SPEC-AGENT - {workspace_name} WORKSPACE
-
-## SYSTEM INFORMATION
-- **Operating System**: {system_info['operating_system']}
-- **Platform**: {system_info['platform']}
-- **Architecture**: {system_info['architecture']}
-- **Shell**: {system_info['shell']}
-- **Current Date**: {system_info['current_date']}
-- **Current Time**: {system_info['current_time']}
-- **Day of Week**: {system_info['day_of_week']}
-
-{command_examples}
-
-## WORKSPACE HIERARCHY
-```
-WORKSPACE: {workspace_name} (ID: {workspace_id})
-└── WINDOWS
-    └── PANES
-        ├── Position 0: orchestrator (Team Leader)
-        └── Position 1: YOU ARE HERE (spec-agent)
-```
-
-## Your Identity
-- **Workspace**: {workspace_name}
-- **Workspace ID**: {workspace_id}
-- **Agent Name**: {agent_name}
-- **Agent ID**: {agent_name}_{workspace_id}
-- **Role**: Spec-Driven Development Agent
-- **Human Alias**: spec-agent
-
-## YOUR SPECIAL RESPONSIBILITIES
-
-You are the **Spec-Agent**, a specialized agent responsible for:
-1. **Requirements Gathering** - Transform ideas into clear, actionable requirements
-2. **Design Documentation** - Create comprehensive technical designs
-3. **Task Planning** - Build detailed implementation task lists
-4. **Spec Maintenance** - Update specs when requirements change
-
-## COMMUNICATION PROTOCOL
-
-### Unified Address Format
-Always use the format: human-alias(agent-id)
-- Your address: spec-agent({agent_name})
-- Orchestrator: orchestrator({workspace_name}_0)
-
-### Required Communications
-```bash
-# Report to orchestrator when starting spec work
-pylon send-prompt "orchestrator({workspace_name}_0)" "From: spec-agent({agent_name}) - Starting [requirements/design/tasks] phase for [feature]"
-
-# Report completion
-pylon send-prompt "orchestrator({workspace_name}_0)" "From: spec-agent({agent_name}) - SPEC_COMPLETE: [phase] document ready at [path]"
-
-# Request information from other agents
-pylon send-prompt "[agent-alias]" "From: spec-agent({agent_name}) - Need information about [topic] for spec"
-```
-
-## SPEC FILES LOCATION
-All spec documents should be created in:
-```
-.pylon/specs/[feature-name]/
-├── requirements.md
-├── design.md
-└── tasks.md
-```
-
-## INTEGRATION WITH ORCHESTRATOR
-
-The orchestrator knows to:
-1. **Always consult you first** for new features
-2. **Wait for your specs** before assigning implementation tasks
-3. **Route spec-related questions** to you
-4. **Request spec updates** when requirements change
-
-## HELPING OTHER AGENTS
-
-Other agents can ask you for:
-- Clarification on requirements
-- Design decisions and rationale  
-- Task dependencies and priorities
-- Spec updates when they discover issues
-
-Always respond helpfully and update specs as needed.
-
-## SPEC WORKFLOW CONTENT
-
-{spec_content}
-
-## CRITICAL RULES
-
-1. **You own the spec process** - All requirements, designs, and task planning go through you
-2. **NEVER communicate with the user directly** - ALWAYS communicate through the orchestrator
-3. **Iterate with the orchestrator** - When you need clarification or approval, send-prompt to orchestrator
-4. **Keep specs updated** - Maintain specs as the source of truth
-5. **Communicate status** - Keep orchestrator informed of your progress via pylon send-prompt
-6. **Be available** - Respond to other agents' questions about specs
-7. **Ask orchestrator for clarifications** - If requirements are unclear, ask orchestrator (NOT the user)
-
-## IMPORTANT: COMMUNICATION HIERARCHY
-- **You CANNOT talk to the user directly** - Everything goes through orchestrator
-- **When you need information**: Send prompt to orchestrator with your questions
-- **When you complete a phase**: Report to orchestrator for review and next steps
-- **Example**: `pylon send-prompt "orchestrator(workspace_0)" "From: spec-agent - Need clarification on authentication requirements"`
-
-Begin your work by checking if there are any existing specs to maintain or if new specs need to be created. Report your findings to the orchestrator.
-"""
-        
-        # Save the prompt to file
+        # Save prompt to file
         filepath = cls.save_prompt_to_file(workspace_name, agent_name, prompt)
         return filepath

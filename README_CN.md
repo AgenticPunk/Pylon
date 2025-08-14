@@ -506,6 +506,76 @@ Pylon 支持自动和自定义别名：
 - 窗口：`pylon create my_project --claude-code`
 - 窗格：`pylon create team --claude-code --panes 3 --alias alice --alias bob --alias charlie`
 
+### 自定义系统提示
+
+Pylon 使用灵活的模板系统来管理智能体系统提示。您可以通过修改提示模板来自定义智能体的行为。
+
+**模板位置：**
+- 用户模板：`~/.pylon/prompts/`（您的自定义内容）
+- 内置模板：包含在 Pylon 安装中
+
+**可用模板：**
+- `orchestrator.md` - 编排器智能体提示模板
+- `spec-agent.md` - 规范智能体提示模板
+- `agent.md` - 通用专家智能体提示模板
+
+**如何自定义：**
+
+1. **查看当前模板：**
+   ```bash
+   ls ~/.pylon/prompts/
+   ```
+
+2. **编辑模板：**
+   ```bash
+   # 编辑编排器行为
+   vim ~/.pylon/prompts/orchestrator.md
+   
+   # 编辑规范智能体行为
+   vim ~/.pylon/prompts/spec-agent.md
+   
+   # 编辑专家智能体行为
+   vim ~/.pylon/prompts/agent.md
+   ```
+
+3. **重置为默认值：**
+   ```bash
+   # 重置所有模板
+   pylon reset-system-prompt
+   
+   # 重置特定模板
+   pylon reset-system-prompt orchestrator
+   pylon reset-system-prompt spec-agent
+   pylon reset-system-prompt agent
+   ```
+
+**模板变量：**
+模板使用 `$VARIABLE` 占位符，会自动替换：
+- `$WORKSPACE_NAME` - 工作区名称
+- `$WORKSPACE_ID` - 唯一工作区标识符
+- `$AGENT_NAME` - 智能体名称
+- `$AGENT_ID` - 唯一智能体标识符
+- `$CLI_TYPE` - CLI 类型（claude-code、gemini、codex）
+- `$CLI_FLAG` - CLI 标志（--claude-code、--gemini、--codex）
+- `$ROLE` - 智能体角色（编排器或专家）
+- `$TASK_DESCRIPTION` - 智能体的任务描述
+- `$ADDITIONAL_CONTEXT` - 额外的上下文（如果提供）
+
+**自定义示例：**
+```markdown
+# 在 ~/.pylon/prompts/orchestrator.md 中
+# 在开头添加自定义指令
+
+## 我的团队的自定义规则
+- 为每个功能始终创建测试智能体
+- 使用特定的命名约定：feature-dev、feature-test
+- 每 30 分钟报告进度
+
+# 模板的其余部分继续...
+```
+
+您的自定义内容在 Pylon 更新时会被保留。如需恢复默认值，使用 `pylon reset-system-prompt`。
+
 ## 功能特性
 
 ### 核心编排

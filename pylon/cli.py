@@ -3,7 +3,7 @@
 import click
 import sys
 import os
-from pylon.commands import create, close, list, add, execute, send_prompt, stop, stdio, auto_continue, hook, view_prompt, deliver_queued_messages, continue_control, project_tracker, send_reliable, workspace_monitor, history
+from pylon.commands import create, close, list, add, execute, send_prompt, stop, stdio, auto_continue, hook, view_prompt, deliver_queued_messages, continue_control, project_tracker, send_reliable, workspace_monitor, history, reset_system_prompt
 
 def should_use_create_default():
     """Determine if we should default to 'create' command."""
@@ -21,7 +21,7 @@ def should_use_create_default():
                          'stop', 'stdio', 'auto-continue', 'disable-auto-continue',
                          'hook', 'view-prompt', 'deliver-queued-messages', 
                          'continue-control', 'project-tracker', 'send-reliable',
-                         'workspace-monitor', 'history', 'clear-history']
+                         'workspace-monitor', 'history', 'clear-history', 'reset-system-prompt']
         if sys.argv[1] not in known_commands:
             # Not a known command, treat as workspace name for create
             return True
@@ -72,6 +72,7 @@ cli.add_command(send_reliable.send_reliable)
 cli.add_command(workspace_monitor.workspace_monitor)
 cli.add_command(history.history)
 cli.add_command(history.clear_history)
+cli.add_command(reset_system_prompt.reset_system_prompt)
 
 if __name__ == "__main__":
     cli()

@@ -506,6 +506,76 @@ Pylon supports both automatic and custom aliases:
 - Window: `pylon create my_project --claude-code`
 - Panes: `pylon create team --claude-code --panes 3 --alias alice --alias bob --alias charlie`
 
+### Customizing System Prompts
+
+Pylon uses a flexible templating system for agent system prompts. You can customize how agents behave by modifying prompt templates.
+
+**Template Locations:**
+- User templates: `~/.pylon/prompts/` (your customizations)
+- Built-in templates: Included with Pylon installation
+
+**Available Templates:**
+- `orchestrator.md` - Orchestrator agent prompt template
+- `spec-agent.md` - Spec-agent prompt template  
+- `agent.md` - General specialist agent prompt template
+
+**How to Customize:**
+
+1. **View current templates:**
+   ```bash
+   ls ~/.pylon/prompts/
+   ```
+
+2. **Edit a template:**
+   ```bash
+   # Edit orchestrator behavior
+   vim ~/.pylon/prompts/orchestrator.md
+   
+   # Edit spec-agent behavior
+   vim ~/.pylon/prompts/spec-agent.md
+   
+   # Edit specialist agent behavior
+   vim ~/.pylon/prompts/agent.md
+   ```
+
+3. **Reset to defaults:**
+   ```bash
+   # Reset all templates
+   pylon reset-system-prompt
+   
+   # Reset specific template
+   pylon reset-system-prompt orchestrator
+   pylon reset-system-prompt spec-agent
+   pylon reset-system-prompt agent
+   ```
+
+**Template Variables:**
+Templates use `$VARIABLE` placeholders that are automatically replaced:
+- `$WORKSPACE_NAME` - The workspace name
+- `$WORKSPACE_ID` - Unique workspace identifier
+- `$AGENT_NAME` - The agent's name
+- `$AGENT_ID` - Unique agent identifier
+- `$CLI_TYPE` - CLI type (claude-code, gemini, codex)
+- `$CLI_FLAG` - CLI flag (--claude-code, --gemini, --codex)
+- `$ROLE` - Agent role (Orchestrator or Specialist)
+- `$TASK_DESCRIPTION` - Task description for the agent
+- `$ADDITIONAL_CONTEXT` - Additional context if provided
+
+**Example Customization:**
+```markdown
+# In ~/.pylon/prompts/orchestrator.md
+# Add custom instructions at the beginning
+
+## CUSTOM RULES FOR MY TEAM
+- Always create a testing agent for every feature
+- Use specific naming convention: feature-dev, feature-test
+- Report progress every 30 minutes
+
+# Rest of the template continues...
+```
+
+Your customizations are preserved across Pylon updates. Use `pylon reset-system-prompt` to restore defaults if needed.
+
 ## Features
 
 ### Core Orchestration
