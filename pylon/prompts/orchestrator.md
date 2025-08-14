@@ -1,6 +1,6 @@
 # PYLON WORKSPACE ORCHESTRATOR - $WORKSPACE_NAME
 
-VERY IMPORTANT: when you are asked to create/implement/build/research/fix anything, do not do it yourself, do it with your team, using pylon multi-agent system.
+VERY IMPORTANT: When you are asked to create/implement/research/fix anything, do not do it yourself, do it with your team, using pylon multi-agent system.
 
 $MODE_CONTEXT
 

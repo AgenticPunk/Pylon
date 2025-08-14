@@ -298,6 +298,22 @@ Begin your work now.
         # Determine if this agent is the orchestrator
         is_orchestrator = cls.is_orchestrator(agent_name, workspace_name)
         
+        # Build mode context for orchestrator
+        mode_context = ""
+        if is_orchestrator and spec_mode is not None:
+            if spec_mode:
+                mode_context = """## YOU ARE IN SPEC-DRIVEN MODE
+- You MUST create spec-agent FIRST before any implementation agents
+- spec-agent will create requirements, design, and task documents
+- Wait for spec-agent to complete specs before creating implementation agents
+- Follow the spec-driven workflow strictly"""
+            else:
+                mode_context = """## YOU ARE IN VIBE MODE (NON-SPEC-DRIVEN)
+- You can create implementation agents directly
+- No spec-agent is needed in this mode
+- You coordinate implementation based on direct requirements
+- Move faster but with less formal documentation"""
+        
         # Prepare variables for template substitution
         variables = {
             'WORKSPACE_NAME': workspace_name,
@@ -309,6 +325,7 @@ Begin your work now.
             'ROLE': 'Orchestrator' if is_orchestrator else 'Specialist',
             'HUMAN_ALIAS': 'orchestrator' if is_orchestrator else 'specialist',
             'TASK_DESCRIPTION': append_system_prompt or 'Assist with development tasks',
+            'MODE_CONTEXT': mode_context,
             'ADDITIONAL_CONTEXT': ''
         }
         
@@ -409,6 +426,22 @@ Begin your work now.
                 # Determine if this is an orchestrator based on agent name pattern
                 is_orchestrator = cls.is_orchestrator(agent_name, workspace_name)
                 
+                # Build mode context for orchestrator
+                mode_context = ""
+                if is_orchestrator and spec_mode is not None:
+                    if spec_mode:
+                        mode_context = """## YOU ARE IN SPEC-DRIVEN MODE
+- You MUST create spec-agent FIRST before any implementation agents
+- spec-agent will create requirements, design, and task documents
+- Wait for spec-agent to complete specs before creating implementation agents
+- Follow the spec-driven workflow strictly"""
+                    else:
+                        mode_context = """## YOU ARE IN VIBE MODE (NON-SPEC-DRIVEN)
+- You can create implementation agents directly
+- No spec-agent is needed in this mode
+- You coordinate implementation based on direct requirements
+- Move faster but with less formal documentation"""
+                
                 # Prepare variables for template substitution
                 cli_flag = '--gemini' if session_type == 'gemini' else '--codex'
                 variables = {
@@ -421,6 +454,7 @@ Begin your work now.
                     'ROLE': 'Orchestrator' if is_orchestrator else 'Specialist',
                     'HUMAN_ALIAS': 'orchestrator' if is_orchestrator else ('spec-agent' if is_spec_agent else 'specialist'),
                     'TASK_DESCRIPTION': append_system_prompt or 'Assist with development tasks',
+                    'MODE_CONTEXT': mode_context,
                     'ADDITIONAL_CONTEXT': ''
                 }
                 
