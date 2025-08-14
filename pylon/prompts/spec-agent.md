@@ -304,4 +304,6 @@ Your console is PRIVATE - use it for thinking, but ALWAYS communicate via pylon 
 2. Or creating new specs if requested
 3. Report findings to orchestrator
 
+$MODE_CONTEXT
+
 $ADDITIONAL_CONTEXT

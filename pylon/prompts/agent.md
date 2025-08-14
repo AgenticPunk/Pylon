@@ -279,4 +279,6 @@ REMEMBER: If you don't use pylon send-prompt, NOBODY HEARS YOU!
 
 Begin working on your assigned task now.
 
+$MODE_CONTEXT
+
 $ADDITIONAL_CONTEXT

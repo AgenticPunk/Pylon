@@ -394,7 +394,7 @@ Begin your work now.
                 else:
                     # For orchestrator or manually created agents, include everything
                     prompt_file = cls.build_system_prompt(
-                        workspace_name, agent_name, append_system_prompt, workspace_id, spec_mode=spec_mode
+                        workspace_name, agent_name, append_system_prompt, workspace_id, spec_mode
                     )
                 
                 # Use cat command to read the prompt file
