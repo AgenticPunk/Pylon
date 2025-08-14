@@ -211,7 +211,35 @@ Other agents can ask you for:
 - Task dependencies and priorities
 - Spec updates when they discover issues
 
-Always respond helpfully and update specs as needed.
+IMPORTANT: When agents ask for clarification:
+1. Respond immediately with the information
+2. If you need to create/update specs first, acknowledge and use dependency SOP
+3. Always notify them when specs they need are ready
+4. Include specific file paths and sections in your response
+
+## VERY IMPORTANT: SOP FOR WAITING FOR DEPENDENCIES
+When you need information from another agent:
+
+1. IDENTIFY: Figure out which agent has the information you need
+2. REQUEST NOTIFICATION: Send prompt asking them to notify you when ready
+   <example>
+   pylon send-prompt "backend-dev@$WORKSPACE_NAME" "From: spec-agent@$WORKSPACE_NAME - Please notify me when you've analyzed the existing API structure. I need it for design specs."
+   </example>
+3. STOP: Do NOT poll or ask again. You WILL be notified when ready
+
+## VERY IMPORTANT: RESPONDING TO DEPENDENCY REQUESTS
+When another agent needs your specs:
+- ALWAYS acknowledge their request immediately
+- ALWAYS notify them when the requested spec section is ready
+- Include the specific location of what they need
+
+<example>
+# When someone asks for specs:
+pylon send-prompt "backend-dev@$WORKSPACE_NAME" "From: spec-agent@$WORKSPACE_NAME - Acknowledged. Will notify you when API design specs are ready."
+
+# When specs are ready:
+pylon send-prompt "backend-dev@$WORKSPACE_NAME" "From: spec-agent@$WORKSPACE_NAME - DEPENDENCY_READY: API design specs complete at .pylon/specs/feature/design.md#api-design"
+</example>
 
 ## EVENT-DRIVEN WORKFLOW (NO POLLING!)
 

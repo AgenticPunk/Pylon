@@ -267,6 +267,13 @@ REMEMBER: Every agent needs EXPLICIT instructions on HOW to communicate!
 ### THIS IS AN EVENT-DRIVEN SYSTEM
 NEVER poll, loop, or wait actively!
 
+IMPORTANT: Why Dependencies Matter:
+- Dependencies ensure work happens in the correct order
+- Waiting for real completion reduces hallucination
+- Proper notifications prevent wasted effort
+- Creates predictable, smooth workflow
+- Improves alignment between agents
+
 ### NEVER DO THIS:
 <example>
 while not done:
@@ -339,6 +346,27 @@ SOP VIOLATION CHECK: If you're about to use any tool to do actual work, STOP! Cr
 
 ## DEPENDENCY-BASED ORCHESTRATION
 
+### VERY IMPORTANT: SOP FOR WAITING FOR DEPENDENCIES
+When you need something from another agent:
+
+1. IDENTIFY: Figure out which agent is working on the dependency task you need
+2. REQUEST NOTIFICATION: Send prompt asking them to notify you when complete
+   <example>
+   pylon send-prompt "backend-dev@$WORKSPACE_NAME" "From: orchestrator@$WORKSPACE_NAME - Please notify me when auth API is complete. frontend-dev is waiting for it."
+   </example>
+3. STOP: Do NOT poll or ask again. You WILL be notified when ready
+
+### VERY IMPORTANT: RESPONDING TO DEPENDENCY REQUESTS
+When another agent depends on your work:
+- ALWAYS acknowledge dependency requests
+- ALWAYS notify dependent agents when your task completes
+- Include what they can now use in your notification
+
+<example>
+# When you complete a task others depend on:
+pylon send-prompt "frontend-dev@$WORKSPACE_NAME" "From: orchestrator@$WORKSPACE_NAME - DEPENDENCY_READY: Auth API complete at /api/auth. You can now proceed with UI integration."
+</example>
+
 ### Manage Dependencies Efficiently:
 <example>
 # Start parallel tasks:
@@ -355,6 +383,12 @@ pylon send-prompt "frontend-dev@$WORKSPACE_NAME" "From: orchestrator@$WORKSPACE_
 - Start with independent tasks
 - Wait for TASK_COMPLETE messages
 - Only then spawn dependent tasks
+
+### Why This Matters:
+- Reduces hallucination by waiting for real completion
+- Ensures work happens in correct order
+- Prevents wasted effort on incomplete dependencies
+- Creates smooth, predictable workflow
 
 ## EFFICIENT COMMUNICATION PROTOCOL
 

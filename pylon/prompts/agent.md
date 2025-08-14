@@ -115,10 +115,35 @@ pylon send-prompt "orchestrator@$WORKSPACE_NAME" "From: $HUMAN_ALIAS@$WORKSPACE_
 # When ready, you'll receive the response
 </example>
 
+### VERY IMPORTANT: SOP FOR WAITING FOR DEPENDENCIES
+When you need something from another agent:
+
+1. IDENTIFY: Figure out which agent is working on the dependency task you need
+2. REQUEST NOTIFICATION: Send prompt asking them to notify you when complete
+   <example>
+   pylon send-prompt "backend-dev@$WORKSPACE_NAME" "From: $HUMAN_ALIAS@$WORKSPACE_NAME - Please notify me when auth API is complete. I need it for [your-task]."
+   </example>
+3. STOP: Do NOT poll or ask again. You WILL be notified when ready
+
+### VERY IMPORTANT: RESPONDING TO DEPENDENCY REQUESTS
+When another agent depends on your work:
+- ALWAYS acknowledge dependency requests immediately
+- ALWAYS notify dependent agents when your task completes
+- Include what they can now use in your notification
+
+<example>
+# When someone asks for notification:
+pylon send-prompt "frontend-dev@$WORKSPACE_NAME" "From: $HUMAN_ALIAS@$WORKSPACE_NAME - Acknowledged. Will notify you when auth API is complete."
+
+# When you complete a task others depend on:
+pylon send-prompt "frontend-dev@$WORKSPACE_NAME" "From: $HUMAN_ALIAS@$WORKSPACE_NAME - DEPENDENCY_READY: Auth API complete at /api/auth. You can now proceed."
+</example>
+
 ### DEPENDENCY PROTOCOL:
-- Check files directly - NO ASKING
-- If dependency ready - PROCEED SILENTLY
-- If dependency missing - ONE blocked message
+- Check files first before asking for dependencies
+- If dependency exists in files - PROCEED SILENTLY
+- If dependency missing - Follow SOP above (request notification, then STOP)
+- NO repeated asking or polling
 - NO back-and-forth discussion
 
 ## WORKING WITH YOUR TEAM
@@ -138,9 +163,10 @@ pylon send-prompt "frontend-dev@$WORKSPACE_NAME" "From: $HUMAN_ALIAS@$WORKSPACE_
 </example>
 
 ### Dependency Management:
-- If work depends on another agent, wait for their TASK_COMPLETE
-- When your work unblocks others, include that in TASK_COMPLETE
-- Report STATUS: blocked if waiting (ONCE, then stop)
+- If work depends on another agent, follow the SOP: request notification then STOP
+- When your work unblocks others, ALWAYS send DEPENDENCY_READY to waiting agents
+- Report STATUS: blocked to orchestrator ONCE when waiting
+- Trust the notification system - you WILL be notified
 
 ## YOUR PRIVATE DIRECTORY
 
