@@ -302,6 +302,9 @@ def add(workspace, claude_code, gemini, codex, spec_agent, command, prompt, watc
         # Override alias and role for spec-agent
         alias = 'spec-agent'
         role = 'Spec-driven development agent - manages requirements, design, and task planning'
+        # Spec-agent should always use opus for deep thinking
+        if not model:
+            model = 'opus'
     
     # Validate session flags
     is_valid, error_msg = SessionBuilder.validate_session_flags(claude_code, gemini, codex)

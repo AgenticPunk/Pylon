@@ -317,13 +317,16 @@ def create(workspace, claude_code, gemini, codex, panes, layout, command, fullsc
             agent_name = SessionBuilder.get_agent_name_for_create(workspace_name, list(alias) if alias else None, i)
             
             # Pass spec_mode to orchestrator's prompt builder
+            # Orchestrator (i==0) always uses opus for deep thinking
+            agent_model = 'opus' if i == 0 else model
+            
             result = SessionBuilder.build_command(
                 session_type=session_type,
                 custom_command=None,
                 append_system_prompt=append_system_prompt,
                 workspace_name=workspace_name,
                 agent_name=agent_name,
-                model=model,
+                model=agent_model,
                 workspace_id=workspace_id,
                 spec_mode=spec_mode if i == 0 else None  # Pass spec_mode only for orchestrator
             )
