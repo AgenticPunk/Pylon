@@ -307,6 +307,7 @@ Begin your work now.
             'CLI_TYPE': 'claude-code',
             'CLI_FLAG': '--claude-code',
             'ROLE': 'Orchestrator' if is_orchestrator else 'Specialist',
+            'HUMAN_ALIAS': 'orchestrator' if is_orchestrator else 'specialist',
             'TASK_DESCRIPTION': append_system_prompt or 'Assist with development tasks',
             'ADDITIONAL_CONTEXT': ''
         }
@@ -418,6 +419,7 @@ Begin your work now.
                     'CLI_TYPE': session_type,
                     'CLI_FLAG': cli_flag,
                     'ROLE': 'Orchestrator' if is_orchestrator else 'Specialist',
+                    'HUMAN_ALIAS': 'orchestrator' if is_orchestrator else ('spec-agent' if is_spec_agent else 'specialist'),
                     'TASK_DESCRIPTION': append_system_prompt or 'Assist with development tasks',
                     'ADDITIONAL_CONTEXT': ''
                 }
