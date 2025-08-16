@@ -14,6 +14,11 @@
             "date": 1755117472021,
             "name": "/Users/liuyuantao/agent/iterm-sdk/logs/mcp-puppeteer-2025-08-14.log",
             "hash": "b7a9831495158f64ba771ac8bc66f1643f8cf4accc73cd11a90226c3f36432f0"
+        },
+        {
+            "date": 1755338666153,
+            "name": "/Users/liuyuantao/agent/iterm-sdk/logs/mcp-puppeteer-2025-08-16.log",
+            "hash": "11068e785e51367412d03060c52a789b2e9930347d3b65cfad6bc1af2d6db28f"
         }
     ],
     "hashType": "sha256"

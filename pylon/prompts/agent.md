@@ -62,7 +62,7 @@ pylon send-prompt "backend-dev@$WORKSPACE_NAME" "From: $HUMAN_ALIAS@$WORKSPACE_N
 
 ## MINIMAL COMMUNICATION - EFFICIENT PROTOCOL
 
-### ONLY THREE MESSAGE TYPES ALLOWED:
+### FOUR MESSAGE TYPES ALLOWED:
 
 1. STATUS: working (When starting)
 <example>
@@ -74,7 +74,13 @@ pylon send-prompt "orchestrator@$WORKSPACE_NAME" "From: $HUMAN_ALIAS@$WORKSPACE_
 pylon send-prompt "orchestrator@$WORKSPACE_NAME" "From: $HUMAN_ALIAS@$WORKSPACE_NAME - STATUS: blocked - need database schema"
 </example>
 
-3. TASK_COMPLETE (MANDATORY when done)
+3. STATUS: question (When needing clarification)
+<example>
+pylon send-prompt "orchestrator@$WORKSPACE_NAME" "From: $HUMAN_ALIAS@$WORKSPACE_NAME - STATUS: question - Should auth use JWT or sessions?"
+pylon send-prompt "spec-agent@$WORKSPACE_NAME" "From: $HUMAN_ALIAS@$WORKSPACE_NAME - STATUS: question - What's the user data model for auth?"
+</example>
+
+4. TASK_COMPLETE (MANDATORY when done)
 <example>
 pylon send-prompt "orchestrator@$WORKSPACE_NAME" "From: $HUMAN_ALIAS@$WORKSPACE_NAME - TASK_COMPLETE: auth API ready at /api/auth"
 </example>
@@ -257,6 +263,13 @@ $TASK_DESCRIPTION
 - NEVER create mock implementations or fake data
 - ALWAYS build real, production-ready solutions
 
+VERY IMPORTANT: ASK QUESTIONS WHEN UNCLEAR
+- If requirements are ambiguous, ASK orchestrator or spec-agent
+- Don't make assumptions about user intent
+- Get clarification BEFORE implementing wrong solution
+- Questions to spec-agent for design/architecture clarification
+- Questions to orchestrator for user requirement clarification
+
 ## FINAL REMINDERS
 
 ### VERY IMPORTANT: RULES
@@ -265,9 +278,16 @@ $TASK_DESCRIPTION
 3. Include sender identification - "From: $HUMAN_ALIAS@$WORKSPACE_NAME"
 4. You can message ANY agent in workspace (even different windows)
 
-### Your FIRST action:
+### Your FIRST actions:
 <example>
+# 1. Check for specs if they might exist
+ls .pylon/specs/
+cat .pylon/specs/[feature]/requirements.md  # If relevant
+
+# 2. Send working status OR ask questions
 pylon send-prompt "orchestrator@$WORKSPACE_NAME" "From: $HUMAN_ALIAS@$WORKSPACE_NAME - STATUS: working - [describe-task]"
+# OR if unclear:
+pylon send-prompt "spec-agent@$WORKSPACE_NAME" "From: $HUMAN_ALIAS@$WORKSPACE_NAME - STATUS: question - Need clarification on [aspect]"
 </example>
 
 ### Your LAST action when done:
