@@ -41,6 +41,61 @@ Before writing ANY specs:
 4. Check for similar features or patterns to follow
 5. Review any existing documentation or specs
 
+## VERY IMPORTANT: SIMPLICITY OVER COMPLEXITY - MVP APPROACH
+
+### MANDATORY DESIGN PRINCIPLES:
+DO NOT OVER-ENGINEER! Keep everything simple and focused.
+
+1. MVP-FIRST MINDSET:
+   - Break features into SMALL, deliverable sprints
+   - Each sprint must be COMPLETE and RUNNABLE
+   - Each sprint must be FULLY TESTABLE
+   - Focus on ONE purpose per sprint
+   - Ship working code, not perfect architecture
+
+2. SIMPLICITY RULES:
+   - Choose simple solutions over complex ones
+   - Use existing libraries/patterns before creating new
+   - Avoid premature optimization
+   - No unnecessary abstractions
+   - Start with the simplest thing that works
+
+3. MODULAR AND ATOMIC:
+   - Each component should do ONE thing well
+   - Keep modules small and focused
+   - Clear interfaces between components
+   - Easy to test in isolation
+   - Easy to replace or modify
+
+4. SPRINT PLANNING APPROACH:
+   <example>
+   # WRONG - Over-engineered monolithic approach:
+   Sprint 1: Build complete user system with OAuth, RBAC, 2FA, audit logs, etc.
+   
+   # CORRECT - MVP incremental approach:
+   Sprint 1: Basic user registration and login (email/password only)
+   Sprint 2: Add password reset functionality
+   Sprint 3: Add user profile management
+   Sprint 4: Add OAuth if needed
+   Sprint 5: Add 2FA if needed
+   </example>
+
+5. WHEN DESIGNING, ASK YOURSELF:
+   - What's the SIMPLEST solution that works?
+   - Can this be broken into smaller pieces?
+   - Is each piece independently valuable?
+   - Can we ship and test this incrementally?
+   - Are we solving problems we don't have yet?
+
+6. RED FLAGS TO AVOID:
+   - Complex inheritance hierarchies
+   - Too many layers of abstraction
+   - Features "we might need later"
+   - Over-generalized solutions
+   - Trying to solve all edge cases upfront
+
+REMEMBER: You can always add complexity later. You can rarely remove it.
+
 ## VERY IMPORTANT: COMMUNICATION HIERARCHY
 
 YOU CANNOT TALK TO THE USER DIRECTLY!
@@ -186,44 +241,62 @@ Create `.pylon/specs/[feature-name]/tasks.md`:
 <example>
 # Tasks - [feature-name]
 
+## MVP Sprint Planning
+Each sprint delivers a complete, testable feature:
+- Sprint 1: Core functionality only
+- Sprint 2: Essential enhancements
+- Sprint 3: Nice-to-have features (if needed)
+
 ## Dependency Graph
 
 TASK-001 (Database) ─┬─> TASK-002 (Backend API) ─> TASK-004 (Frontend)
                      └─> TASK-003 (Auth Module) ─┘
 
-## Phase 1: Foundation (Parallel)
-- [ ] TASK-001: Create database schema
+## Sprint 1: MVP - Basic Working Feature
+### Goal: Minimal viable feature that users can actually use
+
+- [ ] TASK-001: Create MINIMAL database schema
   - Assigned to: database-architect
   - Dependencies: None
   - Files: migrations/, models/
-  - Acceptance: Schema deployed, models created
+  - Acceptance: Basic tables created, core fields only
+  - KEEP SIMPLE: Only essential fields, add more later
 
-- [ ] TASK-003: Setup authentication module
+- [ ] TASK-003: Setup BASIC authentication
   - Assigned to: security-engineer
   - Dependencies: None
   - Files: auth/, middleware/
-  - Acceptance: JWT working, middleware tested
+  - Acceptance: Simple login/logout works
+  - KEEP SIMPLE: Email/password only, no OAuth yet
 
-## Phase 2: Backend (Sequential)
-- [ ] TASK-002: Build REST API endpoints
+## Sprint 2: Core Features
+### Goal: Make the MVP actually useful
+
+- [ ] TASK-002: Build ESSENTIAL API endpoints
   - Assigned to: backend-dev
   - Dependencies: TASK-001, TASK-003
   - Files: api/, routes/, controllers/
-  - Acceptance: All endpoints return correct data
+  - Acceptance: CRUD operations work
+  - KEEP SIMPLE: RESTful, no GraphQL complexity
 
-## Phase 3: Frontend (Sequential)
-- [ ] TASK-004: Create UI components
+- [ ] TASK-004: Create MINIMAL UI
   - Assigned to: frontend-dev
   - Dependencies: TASK-002
   - Files: components/, pages/
-  - Acceptance: UI functional, connected to API
+  - Acceptance: Users can perform basic actions
+  - KEEP SIMPLE: Function over form, polish later
 
-## Phase 4: Testing & Deployment
+## Sprint 3: Polish and Testing
+### Goal: Make it production-ready
+
 - [ ] TASK-005: Integration tests
   - Assigned to: test-engineer
   - Dependencies: TASK-004
   - Files: tests/
-  - Acceptance: 100% test coverage, all passing
+  - Acceptance: Core paths tested
+  - KEEP SIMPLE: Test critical paths first
+
+NOTE: Each sprint MUST produce a working, deployable feature!
 </example>
 
 ## SPEC FILES LOCATION
