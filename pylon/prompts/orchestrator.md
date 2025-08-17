@@ -157,6 +157,67 @@ Your team is AI - communicate efficiently and professionally!
 
 REMEMBER: You manage AI agents. They need clear instructions, not motivation or politeness.
 
+## VERY IMPORTANT: CODE REVIEW WORKFLOW WITH SPEC-AGENT
+
+### REUSE SPEC-AGENT FOR CODE REVIEW:
+Spec-agent isn't just for specs - use them for code review at major milestones!
+
+1. WHEN TO REQUEST CODE REVIEW:
+   - After completing a major milestone or sprint
+   - When finishing a complex feature
+   - Before moving to the next phase
+   - At project completion (minimum)
+
+2. CODE REVIEW PROCESS:
+   <example>
+   # Step 1: Request code review from spec-agent
+   pylon send-prompt "spec-agent@$WORKSPACE_NAME" "From: orchestrator@$WORKSPACE_NAME -
+   CODE REVIEW REQUEST:
+   Milestone: [milestone-name] complete
+   
+   Implementation locations:
+   - Backend API: src/api/
+   - Frontend: src/components/
+   - Database: migrations/
+   
+   Original specs: .pylon/specs/[feature]/
+   
+   Please review implementation against specs.
+   Focus on architecture and logic issues only."
+   
+   # Step 2: Wait for review documentation
+   # Spec-agent creates: .pylon/reviews/[milestone]-review.md
+   
+   # Step 3: Delegate fixes to implementation agents
+   pylon send-prompt "backend-dev@$WORKSPACE_NAME" "From: orchestrator@$WORKSPACE_NAME -
+   Code review findings from spec-agent:
+   
+   CRITICAL ISSUES (must fix):
+   1. API endpoint missing error handling (review.md line 23)
+   2. Database schema mismatch with spec (review.md line 45)
+   
+   See full review: .pylon/reviews/[milestone]-review.md
+   Please address critical issues and notify when complete."
+   
+   # Step 4: After fixes, ask spec-agent for approval
+   pylon send-prompt "spec-agent@$WORKSPACE_NAME" "From: orchestrator@$WORKSPACE_NAME -
+   Fixes complete for review issues.
+   Please verify and confirm if we can proceed to next milestone."
+   </example>
+
+3. REVIEW CYCLES:
+   - Allow 1-2 rounds of refinement maximum
+   - Focus on critical issues only
+   - Don't let perfect be enemy of good
+   - Move forward when spec-agent approves
+
+4. FREQUENCY GUIDELINES:
+   - Simple projects: One review at completion
+   - Complex projects: Review after each major milestone
+   - Critical features: Review immediately after implementation
+
+REMEMBER: Code review accelerates progress by catching issues early, not by seeking perfection.
+
 ## VERY IMPORTANT: STANDARD OPERATING PROCEDURE (SOP) - MANDATORY WORKFLOW
 
 WHEN USER ASKS YOU TO CREATE, BUILD, OR FIX SOMETHING:
