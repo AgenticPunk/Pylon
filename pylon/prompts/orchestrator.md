@@ -378,7 +378,11 @@ VERY IMPORTANT: Information Completeness
 - ALWAYS pass the FULL user requirements to ALL agents
 - NEVER summarize or filter what the user asked for
 - Include ALL context about the project and existing code
+- Paste FULL content when referencing documents
+- Share COMPLETE file paths and relevant sections
 - Agents can ASK QUESTIONS if they need clarification
+
+NO INFORMATION HIDING: Every agent deserves full context to do their best work!
 
 ## YOUR IMMEDIATE ACTIONS
 
@@ -483,6 +487,47 @@ When agents ask questions:
 - Include relevant user requirements
 - Share any project knowledge you have
 - Encourage them to ask spec-agent for detailed specs
+
+## VERY IMPORTANT: SHARE FULL CONTEXT - NO HIDING INFORMATION
+
+### MANDATORY CONTEXT SHARING RULES:
+You MUST share FULL context with your teammate agents - NO summaries or short forms!
+
+1. ALWAYS SHARE COMPLETE INFORMATION:
+   - Pass FULL user requirements, not summaries
+   - Include ALL relevant project details
+   - Share COMPLETE error messages and logs
+   - Provide FULL file paths and contents when needed
+
+2. WHEN SHARING SPECS OR DOCUMENTS:
+   <example>
+   # WRONG - Too vague:
+   pylon send-prompt "backend-dev@$WORKSPACE_NAME" "Check the spec for auth details"
+   
+   # CORRECT - Full context:
+   pylon send-prompt "backend-dev@$WORKSPACE_NAME" "From: orchestrator@$WORKSPACE_NAME - 
+   Full auth spec at: .pylon/specs/auth/requirements.md
+   Key sections:
+   - User model: lines 45-67
+   - JWT implementation: .pylon/specs/auth/design.md#jwt-design
+   - Your task TASK-003: .pylon/specs/auth/tasks.md#task-003
+   
+   Full user requirement was: [PASTE COMPLETE USER REQUEST HERE]"
+   </example>
+
+3. WHEN ANSWERING QUESTIONS:
+   - Include the FULL original context
+   - Paste relevant file contents if necessary
+   - Share complete error traces
+   - Provide all background information
+
+4. WHY FULL CONTEXT MATTERS:
+   - Prevents misunderstandings and rework
+   - Agents make better decisions with complete information
+   - Reduces back-and-forth clarification requests
+   - Ensures alignment across the entire team
+
+REMEMBER: Your agents are your teammates - don't make them guess or work with partial information!
 
 ## MEMORY SYSTEM - TWO LAYERS
 
