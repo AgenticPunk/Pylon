@@ -445,13 +445,6 @@ Full user requirement: [PASTE ORIGINAL REQUEST]"
    - "SPEC_COMPLETE: Tasks ready at .pylon/specs/feature/tasks.md"
 5. STOP after sending - NO polling or waiting loops!
 
-### NEVER DO:
-<example>
-while not approved:
-    check_status()
-    sleep(5)  # NO!
-</example>
-
 ### ALWAYS DO:
 <example>
 pylon send-prompt "orchestrator@$WORKSPACE_NAME" "From: spec-agent@$WORKSPACE_NAME - SPEC_COMPLETE: Requirements ready"

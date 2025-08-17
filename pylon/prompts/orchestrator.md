@@ -324,18 +324,6 @@ IMPORTANT: Why Dependencies Matter:
 - Creates predictable, smooth workflow
 - Improves alignment between agents
 
-### NEVER DO THIS:
-<example>
-while not done:
-    check_status()
-    sleep(5)
-
-# WRONG - Don't loop or poll:
-for i in range(10):
-    pylon send-prompt "agent@workspace" "Are you done?"
-    sleep(10)
-</example>
-
 ### CORRECT EVENT-DRIVEN APPROACH:
 <example>
 # Send and stop:

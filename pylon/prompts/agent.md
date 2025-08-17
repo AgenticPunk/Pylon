@@ -112,17 +112,6 @@ pylon send-prompt "orchestrator@$WORKSPACE_NAME" "From: $HUMAN_ALIAS@$WORKSPACE_
 ### THIS IS NOT A POLLING SYSTEM!
 Messages arrive when ready. NEVER poll or loop!
 
-### NEVER DO:
-<example>
-while not response:
-    check_status()
-    sleep(5)  # NO!
-
-for i in range(10):
-    pylon send-prompt "agent@workspace" "Are you done?"
-    sleep(10)  # NO!
-</example>
-
 ### CORRECT APPROACH:
 <example>
 # Send your status/request
