@@ -613,9 +613,26 @@ Pylon stores data in multiple locations:
 
 ## Requirements
 
-- macOS with iTerm2 installed
-- iTerm2 Python API enabled (iTerm2 → Preferences → General → Magic → Enable Python API)
-- Python 3.8+
+### Prerequisites
+
+1. **macOS with iTerm2 installed**
+   - Download iTerm2 from [https://iterm2.com/](https://iterm2.com/)
+   - Or install via Homebrew: `brew install --cask iterm2`
+   - Minimum version: iTerm2 3.3.0 or later
+
+2. **Enable iTerm2 Python API**
+   - Open iTerm2
+   - Go to **iTerm2 → Preferences** (or press `⌘,`)
+   - Navigate to **General** tab
+   - Click on **Magic** section
+   - Check the box for **"Enable Python API"**
+   - Restart iTerm2 for changes to take effect
+   
+   Note: The Python API allows Pylon to programmatically control iTerm2 windows, tabs, and panes.
+
+3. **Python 3.8 or later**
+   - Check your Python version: `python3 --version`
+   - If needed, install via Homebrew: `brew install python@3.11`
 
 ## Important: Orchestrator Behavior
 

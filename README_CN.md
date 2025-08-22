@@ -613,9 +613,26 @@ Pylon 在多个位置存储数据：
 
 ## 系统要求
 
-- 安装了 iTerm2 的 macOS
-- 启用 iTerm2 Python API（iTerm2 → 偏好设置 → 通用 → Magic → 启用 Python API）
-- Python 3.8+
+### 前置条件
+
+1. **安装了 iTerm2 的 macOS**
+   - 从 [https://iterm2.com/](https://iterm2.com/) 下载 iTerm2
+   - 或通过 Homebrew 安装：`brew install --cask iterm2`
+   - 最低版本要求：iTerm2 3.3.0 或更高版本
+
+2. **启用 iTerm2 Python API**
+   - 打开 iTerm2
+   - 进入 **iTerm2 → 偏好设置**（或按 `⌘,`）
+   - 导航到 **通用** 标签页
+   - 点击 **Magic** 部分
+   - 勾选 **"启用 Python API"** 复选框
+   - 重启 iTerm2 使更改生效
+   
+   注意：Python API 允许 Pylon 以编程方式控制 iTerm2 的窗口、标签页和窗格。
+
+3. **Python 3.8 或更高版本**
+   - 检查 Python 版本：`python3 --version`
+   - 如需安装，可通过 Homebrew：`brew install python@3.11`
 
 ## 重要提示：编排器行为
 
